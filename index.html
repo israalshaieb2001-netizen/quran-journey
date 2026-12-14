@@ -209,7 +209,8 @@ details.card summary{cursor:pointer;font-family:"Reem Kufi";font-size:19px;min-h
 {
 const SEC={baqarah:{n:'سورة البقرة',t:286,p:[2,49]},nisa:{n:'سورة النساء',t:176,p:[77,106]}};
 const pagesOf=k=>{const[a,b]=SEC[k].p;return Array.from({length:b-a+1},(_,i)=>a+i)};
-const pimg=n=>'pages/'+String(n).padStart(3,'0')+'.webp';
+const PBASE=/quran-journey-site\//.test(location.pathname)?'pages/':'quran-journey-site/pages/';
+const pimg=n=>PBASE+String(n).padStart(3,'0')+'.webp';
 const AY=[
 ['﴿وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِن مُّدَّكِرٍ﴾','سورة القمر: 17'],
 ['﴿بَلْ هُوَ آيَاتٌ بَيِّنَاتٌ فِي صُدُورِ الَّذِينَ أُوتُوا الْعِلْمَ﴾','سورة العنكبوت: 49'],
