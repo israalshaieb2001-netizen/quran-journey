@@ -153,14 +153,17 @@ nav a.on{background:#f3efe2;color:var(--pine);font-weight:700}
 .tools button{min-height:44px;padding:6px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);cursor:pointer}
 .tools button.on{background:var(--pine2);color:#fff;border-color:var(--pine2)}
 .sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:middle;margin-inline-end:6px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0 0;font-size:14px;color:var(--mut)}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px;vertical-align:middle}
 .pnav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;margin-top:10px}.pnav button{flex:none}.ptag{margin:8px 0 0;color:var(--gold);font-weight:700;min-height:1.5em}
 .page{position:relative;max-width:720px;margin:0 auto;border:6px double var(--gold);border-radius:12px;background:#fffdf6;line-height:0}
 .page img{width:100%;display:block;border-radius:6px}.page canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}.page canvas.off{pointer-events:none}
 </style>
 <section class="view band" id="v-mushaf" hidden><div class="wrap">
   <h2>صفحة الحفظ</h2>
-  <p class="mut" style="margin:6px 0 12px">سطّري تحت ما يحتاج تركيزاً أكثر، أو ظلّليه، أو ضعي علامة بالقلم. تُحفظ علاماتك تلقائياً وتراها أنتِ فقط.</p>
-  <div class="row"><select id="mSec"><option value="baqarah">قسم سورة البقرة (ص 2–49)</option><option value="nisa">قسم سورة النساء (ص 77–106)</option></select></div>
+  <p class="mut" style="margin:6px 0 12px">سطّري تحت ما يحتاج تركيزاً أكثر، أو ظلّليه، أو ضعي علامة بالقلم. تُحفظ العلامات تلقائياً، ويرى مصحفَ الطالبة هي ورفيقتها والمعلمة، ولكل واحدة لون. كلٌّ تتراجع عن علاماتها هي فقط.</p>
+  <div class="row"><select id="mOwner" aria-label="مصحف من"></select></div>
+  <p class="legend" id="mLegend"><span><i style="background:#d9576b"></i>صاحبة المصحف</span><span><i style="background:#8e44ad"></i>الرفيقة</span><span><i style="background:#1f8a5b"></i>المعلمة</span></p>
+  <div class="row" style="margin-top:8px"><select id="mSec"><option value="baqarah">قسم سورة البقرة (ص 2–49)</option><option value="nisa">قسم سورة النساء (ص 77–106)</option></select></div>
   <div class="pnav"><button class="btn ghost" id="pPrev">→ السابقة</button><select id="pSel" aria-label="رقم الصفحة"></select><button class="btn ghost" id="pNext">التالية ←</button></div>
   <p class="ptag" id="pTag"></p>
   <div class="tools" id="tools">
@@ -168,7 +171,7 @@ nav a.on{background:#f3efe2;color:var(--pine);font-weight:700}
     <button data-t="u"><span class="sw" style="background:var(--rose)"></span>تسطير</button>
     <button data-t="h"><span class="sw" style="background:#f2d14b"></span>تظليل</button>
     <button data-t="p"><span class="sw" style="background:#2f7de1"></span>قلم حر</button>
-    <button id="undo">تراجع</button><button id="clr">مسح الكل</button>
+    <button id="undo">تراجع</button><button id="clr">مسح علاماتي</button>
   </div>
   <p class="mut" id="mStat"></p>
   <div id="pageBox"></div>
@@ -179,6 +182,9 @@ nav a.on{background:#f3efe2;color:var(--pine);font-weight:700}
 .st{width:100%;border-collapse:collapse}.st th,.st td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle}
 .st th{font-size:14px;color:var(--mut);font-weight:500}.st select{min-height:40px;font-size:15px}
 .bar{height:8px;background:var(--paper);border-radius:99px;overflow:hidden;width:90px;display:inline-block;vertical-align:middle;margin-inline-start:6px}.bar i{display:block;height:100%;background:var(--pine2)}
+ul.tlist{list-style:none;margin:8px 0 0;padding:0}ul.tlist li{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}ul.tlist li span{font-weight:700;width:1.2em}ul.tlist li.y span{color:#1f8a5b}ul.tlist li.n{color:var(--mut)}ul.tlist li.n span{color:var(--rose)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px;text-align:center}.day{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px}.day .v{font-weight:700}.day.now .mut{color:var(--ink);font-weight:700}
+.day .col{height:70px;width:100%;max-width:34px;background:var(--paper);border-radius:8px;display:flex;align-items:flex-end;overflow:hidden}.day .col i{display:block;width:100%;background:var(--pine2);border-radius:8px}
 details.card summary{cursor:pointer;font-family:"Reem Kufi";font-size:19px;min-height:32px}
 @media(max-width:600px){.st thead{display:none}.st tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.st td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.st td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:13px}}
 </style>
@@ -387,44 +393,57 @@ function setPend(f){if(S.pendUrl)try{URL.revokeObjectURL(S.pendUrl)}catch(e){}S.
 window.addEventListener('beforeunload',e=>{if(S.rec||S.pend){e.preventDefault();e.returnValue=''}});
 
 /* --- المصحف --- */
-const M={tool:'n',strokes:[],cur:null,key:null,t:null,img:null,cv:null,sec:null,page:null};
+const M={tool:'n',strokes:[],layers:{},cur:null,key:null,img:null,cv:null,sec:null,page:null,owner:null};
+const PAL={own:{u:'#d9576b',h:'rgba(242,209,75,.42)',p:'#2f7de1'},buddy:{u:'#8e44ad',h:'rgba(160,110,220,.30)',p:'#8e44ad'},teacher:{u:'#1f8a5b',h:'rgba(60,180,120,.30)',p:'#1f8a5b'}};
+const rel=a=>a===M.owner?'own':(S.profiles[a]&&S.profiles[a].role==='teacher')?'teacher':'buddy';
+function owners(){const o=[];if(S.prof&&S.prof.role!=='teacher')o.push([S.uid,'مصحفي']);const b=buddy();if(b)o.push([b,'مصحف رفيقتي: '+name(b)]);
+  if(isT())Object.keys(S.profiles).filter(i=>S.profiles[i].role!=='teacher').sort((x,y)=>name(x).localeCompare(name(y),'ar')).forEach(i=>o.push([i,'مصحف '+name(i)]));return o}
 function renderMushaf(){
-  const sel=$('#mSec');if(!sel._set&&(S.prof||{}).section){sel.value=(S.prof||{}).section;sel._set=1}
-  const k=sel.value,d=daily(k),ps=pagesOf(k),a=+d.pFrom||0,b=+d.pTo||a;
+  const os=owners(),own=$('#mOwner');
+  if(!os.length){$('#pageBox').innerHTML='<div class="empty">لا توجد طالبات بعد.</div>';own.innerHTML='';return}
+  if(!M.owner||!os.some(x=>x[0]===M.owner))setOwner(os[0][0],true);
+  own.innerHTML=os.map(([id,l])=>`<option value="${esc(id)}" ${id===M.owner?'selected':''}>${esc(l)}</option>`).join('');own.parentElement.hidden=os.length<2;
+  const sel=$('#mSec'),k=sel.value,d=daily(k),ps=pagesOf(k),a=+d.pFrom||0,b=+d.pTo||a;
   if(M.sec!==k){M.sec=k;M.page=null}
   if(!M.page)M.page=ps.includes(a)?a:ps[0];
   const asg=n=>a&&n>=a&&n<=b;
   $('#pSel').innerHTML=ps.map(n=>`<option value="${n}" ${n===M.page?'selected':''}>صفحة ${n}${asg(n)?' ★ مطلوب اليوم':''}</option>`).join('');
   $('#pPrev').disabled=M.page<=ps[0];$('#pNext').disabled=M.page>=ps[ps.length-1];
   $('#pTag').textContent=asg(M.page)?'★ هذه من صفحات حفظ اليوم':(a?`صفحات اليوم: ${a}${b!==a?'–'+b:''}`:'');
-  const key='p'+M.page;if(M.key===key)return;M.key=key;M.strokes=[];
+  const key='p'+M.page,tag=M.owner+'|'+key;if(M.key===tag)return;flushMarks();M.key=tag;M.strokes=[];M.layers={};
   $('#pageBox').innerHTML=`<div class="page"><img id="pg" alt="صفحة ${M.page} من المصحف" src="${pimg(M.page)}"><canvas id="cv" class="${M.tool==='n'?'off':''}"></canvas></div>`;
   M.img=$('#pg');M.cv=$('#cv');M.img.onload=fit;new ResizeObserver(fit).observe(M.img);bindCanvas();
-  $('#mStat').textContent='جارٍ تحميل علاماتك…';
-  sb.from('marks').select('strokes').eq('student',S.uid).eq('page',key).maybeSingle().then(r=>{if(M.key!==key)return;M.strokes=((r.data&&r.data.strokes)||[]);draw();$('#mStat').textContent=M.strokes.length?'علاماتك على هذه الصفحة محفوظة.':''});
-}
+  $('#mStat').textContent='جارٍ تحميل العلامات…';const owner=M.owner;
+  sb.from('marks').select('author,strokes').eq('student',owner).eq('page',key).then(r=>{if(M.key!==tag)return;
+    const L={};(r.data||[]).forEach(x=>L[x.author]=x.strokes||[]);M.strokes=L[S.uid]||[];delete L[S.uid];M.layers=L;draw();
+    const n=Object.keys(L).length;$('#mStat').textContent=(M.strokes.length?'علاماتكِ محفوظة.':'')+(n?` على الصفحة علامات من ${n===1?'شخص آخر':n+' أشخاص آخرين'}.`:'')})}
+function setOwner(id,quiet){M.owner=id;const p=S.profiles[id];if(p){$('#mSec').value=p.section}M.sec=null;M.key=null;if(!quiet)renderMushaf()}
 function fit(){if(!M.cv)return;const r=M.img.getBoundingClientRect(),k=window.devicePixelRatio||1;M.cv.width=Math.round(r.width*k);M.cv.height=Math.round(r.height*k);draw()}
 function draw(){if(!M.cv)return;const c=M.cv.getContext('2d'),W=M.cv.width,H=M.cv.height;c.clearRect(0,0,W,H);
-  for(const s of [...M.strokes,...(M.cur?[M.cur]:[])]){const p=s.p;if(!p||p.length<4)continue;c.beginPath();c.lineCap='round';c.lineJoin='round';
-    if(s.t==='h'){c.globalAlpha=.38;c.strokeStyle='#f2d14b';c.lineWidth=H*.024;c.lineCap='butt'}else if(s.t==='u'){c.globalAlpha=1;c.strokeStyle='#d9576b';c.lineWidth=Math.max(2,H*.0035)}else{c.globalAlpha=.9;c.strokeStyle='#2f7de1';c.lineWidth=Math.max(2,H*.003)}
-    c.moveTo(p[0]*W,p[1]*H);for(let i=2;i<p.length;i+=2)c.lineTo(p[i]*W,p[i+1]*H);c.stroke()}c.globalAlpha=1}
+  const all=[];for(const a in M.layers)(M.layers[a]||[]).forEach(s=>all.push([s,PAL[rel(a)]]));const me=PAL[rel(S.uid)];[...M.strokes,...(M.cur?[M.cur]:[])].forEach(s=>all.push([s,me]));
+  all.sort((x,y)=>(x[0].t==='h'?0:1)-(y[0].t==='h'?0:1));
+  for(const[s,pl] of all){const p=s.p;if(!p||p.length<4)continue;c.beginPath();c.lineCap='round';c.lineJoin='round';
+    if(s.t==='h'){c.strokeStyle=pl.h;c.lineWidth=H*.024;c.lineCap='butt'}else if(s.t==='u'){c.strokeStyle=pl.u;c.lineWidth=Math.max(2,H*.0035)}else{c.strokeStyle=pl.p;c.lineWidth=Math.max(2,H*.003)}
+    c.moveTo(p[0]*W,p[1]*H);for(let i=2;i<p.length;i+=2)c.lineTo(p[i]*W,p[i+1]*H);c.stroke()}}
 function bindCanvas(){const cv=M.cv,pt=e=>{const r=cv.getBoundingClientRect();return[+((e.clientX-r.left)/r.width).toFixed(4),+((e.clientY-r.top)/r.height).toFixed(4)]};
   cv.addEventListener('pointerdown',e=>{if(M.tool==='n')return;cv.setPointerCapture(e.pointerId);const[x,y]=pt(e);M.cur={t:M.tool,p:[x,y,x,y]}});
   cv.addEventListener('pointermove',e=>{if(!M.cur)return;const[x,y]=pt(e);if(M.cur.t==='p')M.cur.p.push(x,y);else{M.cur.p[2]=x;M.cur.p[3]=M.cur.p[1]}draw()});
   const end=()=>{if(!M.cur)return;const p=M.cur.p;if(M.cur.t==='p'?p.length>4:Math.abs(p[2]-p[0])>.01)M.strokes.push(M.cur);M.cur=null;draw();saveMarks()};
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end)}
-let saving=false,again=false;
-function saveMarks(){clearTimeout(M.t);M.t=setTimeout(async()=>{if(!M.key)return;if(saving){again=true;return}saving=true;$('#mStat').textContent='جارٍ الحفظ…';
-  const{error}=await sb.from('marks').upsert({student:S.uid,page:M.key,strokes:M.strokes.slice(-400),updated_at:new Date().toISOString()});
-  $('#mStat').textContent=error?'تعذّر الحفظ: '+error.message:'تم حفظ علاماتك.';saving=false;if(again){again=false;saveMarks()}},900)}
+const PEND={};let mT;
+function saveMarks(){if(!M.key)return;const[o,k]=M.key.split('|');PEND[M.key]={student:o,page:k,author:S.uid,strokes:M.strokes.slice(-400)};clearTimeout(mT);mT=setTimeout(flushMarks,900)}
+async function flushMarks(){clearTimeout(mT);const items=Object.values(PEND);for(const k in PEND)delete PEND[k];
+  for(const it of items){$('#mStat').textContent='جارٍ الحفظ…';const{error}=await sb.from('marks').upsert({...it,updated_at:new Date().toISOString()});$('#mStat').textContent=error?'تعذّر الحفظ: '+error.message:'تم حفظ علاماتكِ.'}}
+window.addEventListener('pagehide',()=>{if(Object.keys(PEND).length)flushMarks()});
+$('#mOwner').addEventListener('change',e=>setOwner(e.target.value));
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='undo'){M.strokes.pop();draw();saveMarks();return}
-  if(b.id==='clr'){if(!M.strokes.length)return;if(b.dataset.c){M.strokes=[];draw();saveMarks();b.textContent='مسح الكل';delete b.dataset.c}else{b.dataset.c=1;b.textContent='اضغطي للتأكيد';setTimeout(()=>{b.textContent='مسح الكل';delete b.dataset.c},3000)}return}
+  if(b.id==='clr'){if(!M.strokes.length)return;if(b.dataset.c){M.strokes=[];draw();saveMarks();b.textContent='مسح علاماتي';delete b.dataset.c}else{b.dataset.c=1;b.textContent='اضغطي للتأكيد';setTimeout(()=>{b.textContent='مسح علاماتي';delete b.dataset.c},3000)}return}
   M.tool=b.dataset.t;document.querySelectorAll('#tools [data-t]').forEach(x=>x.classList.toggle('on',x===b));if(M.cv)M.cv.classList.toggle('off',M.tool==='n')});
 $('#mSec').addEventListener('change',renderMushaf);
 const goPage=n=>{const ps=pagesOf($('#mSec').value);if(!ps.includes(n))return;M.page=n;renderMushaf();$('#pSel').scrollIntoView({block:'nearest'})};
 $('#pPrev').onclick=()=>goPage(M.page-1);$('#pNext').onclick=()=>goPage(M.page+1);$('#pSel').onchange=e=>goPage(+e.target.value);
-document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;const sel=$('#mSec');sel.value=a.dataset.go;sel._set=1;M.sec=null});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;const sel=$('#mSec');if(S.prof&&S.prof.role!=='teacher')M.owner=S.uid;sel.value=a.dataset.go;M.sec=null;M.key=null});
 
 /* --- المعلمة --- */
 async function saveSettings(patch){const next={daily:{...(S.set.daily||{})},msg:S.set.msg||{}};if(patch.daily)for(const k in patch.daily)next.daily[k]={...(next.daily[k]||{}),...patch.daily[k]};if(patch.msg)next.msg=patch.msg;
@@ -463,9 +482,18 @@ $('#stuTable').addEventListener('change',async e=>{const t=e.target;try{
     for(const[id,v]of ups){ok(await sb.from('profiles').update({buddy:v}).eq('id',id).select());P[id].buddy=v}toast(b?'تم تعيين الرفيقتين ✓':'أُزيلت الرفيقة');renderTeacher()}}
   catch(er){toast('تعذّر الحفظ: '+er.message)}});
 $('#stuTable').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openStudent(b.dataset.open)});
-async function openStudent(id){S.sel=id;S.selSubs=ok(await sb.from('submissions').select('*').eq('student',id).order('created_at',{ascending:false}));await signUrls(S.selSubs);renderSel();setTimeout(()=>$('#stuDetail').scrollIntoView({behavior:'smooth'}),60)}
+async function openStudent(id){S.sel=id;const d7=new Date(now.getFullYear(),now.getMonth(),now.getDate()-6),from=WK<dstr(d7)?WK:dstr(d7);
+  const[sbs,cks]=await Promise.all([sb.from('submissions').select('*').eq('student',id).order('created_at',{ascending:false}),sb.from('checks').select('day,done').eq('student',id).gte('day',from).lte('day',today)]);
+  S.selSubs=ok(sbs);S.selChecks={};ok(cks).forEach(r=>S.selChecks[r.day]=r.done||{});await signUrls(S.selSubs);renderSel();setTimeout(()=>$('#stuDetail').scrollIntoView({behavior:'smooth'}),60)}
 function renderSel(){safe($('#stuDetail'),()=>{const id=S.sel;if(!id){$('#stuDetail').innerHTML='';return}const gen=S.comments.filter(c=>c.student===id&&!c.sub);
-  $('#stuDetail').innerHTML=`<div class="card stack"><div class="row" style="justify-content:space-between"><h3 style="flex:1 1 auto">صفحة ${esc(name(id))}</h3><button class="btn ghost sm" style="flex:none" data-close="1">إغلاق</button></div>
+  const P=S.profiles[id]||{},tasks=(daily(P.section).tasks||[]).filter(Boolean),td=S.selChecks[today]||{},cnt=o=>Object.entries(o||{}).filter(([k,v])=>k!=='_n'&&v===true).length;
+  const days=[...Array(7)].map((_,i)=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-6+i);return dstr(d)});
+  const wk=Object.entries(S.selChecks).filter(([d])=>d>=WK).reduce((x,[,o])=>x+cnt(o),0),mx=Math.max(1,...days.map(d=>{const o=S.selChecks[d];return o&&o._n?o._n:cnt(o)}));
+  const dn=ds=>{const[y,m,dd]=ds.split('-').map(Number);try{return new Date(y,m-1,dd).toLocaleDateString('ar',{weekday:'short'})}catch(e){return ds}};
+  $('#stuDetail').innerHTML=`<div class="card stack"><div class="row" style="justify-content:space-between"><h3 style="flex:1 1 auto">صفحة ${esc(name(id))}</h3><button class="btn ghost sm" style="flex:none" data-mushof="${esc(id)}">مصحفها</button><button class="btn ghost sm" style="flex:none" data-close="1">إغلاق</button></div>
+  <div class="grid2"><div><b>مهام اليوم</b>${tasks.length?`<ul class="tlist">${tasks.map((t,i)=>`<li class="${td[i]===true?'y':'n'}"><span>${td[i]===true?'✓':'✗'}</span>${esc(t)}</li>`).join('')}</ul>`:'<p class="mut">لا مهام اليوم.</p>'}</div>
+  <div><div class="row" style="justify-content:space-between"><b style="flex:1 1 auto">آخر 7 أيام</b><span class="pill" style="flex:none">★ هذا الأسبوع: ${wk} مهمة</span></div>
+  <div class="days">${days.map(d=>{const o=S.selChecks[d],n=cnt(o),T=o&&o._n;return`<div class="day${d===today?' now':''}"><span class="v">${o?(T?n+'/'+T:n):'—'}</span><span class="col"><i style="height:${Math.round(n/mx*100)}%"></i></span><span class="mut">${esc(dn(d))}</span></div>`}).join('')}</div></div></div>
   <div class="stack"><textarea data-dr="tg${esc(id)}" placeholder="ملاحظة عامة للطالبة"></textarea><button class="btn sm" data-tgen="${esc(id)}">إرسال ملاحظة عامة</button></div>
   ${gen.map(c=>`<div class="cm ${c.kind==='teacher'?'t':'b'}"><b>${c.kind==='teacher'?'ملاحظتك':'الرفيقة'} · ${esc(fmtT(c.created_at))}</b>${esc(c.body)} <button class="btn ghost sm" data-delc="${esc(c.id)}">حذف</button></div>`).join('')}
   <div>${S.selSubs.length?S.selSubs.map(s=>subCard(s,{form:'tc',ph:'تعليق المعلمة على هذا الإرسال'})).join(''):'<div class="empty">لم ترسل شيئاً بعد.</div>'}</div></div>`})}
@@ -488,12 +516,13 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   if(t.dataset.pc||t.dataset.pgen){const sub=t.dataset.pc||'',k=sub?'pc'+sub:'pgen',v=take(k);if(!v){toast('اكتبي التصحيح أولاً');return}t.disabled=true;await addComment(buddy(),sub,'buddy',v);clear(k);renderBuddy();toast('وصل تصحيحك لرفيقتك ✓');return}
   if(t.dataset.tc||t.dataset.tgen){const sub=t.dataset.tc||'',k=sub?'tc'+sub:'tg'+S.sel,v=take(k);if(!v){toast('اكتبي الملاحظة أولاً');return}t.disabled=true;await addComment(S.sel,sub,'teacher',v);clear(k);renderSel();toast('أُرسلت الملاحظة ✓');return}
   if(t.dataset.delc){ok(await sb.from('comments').delete().eq('id',t.dataset.delc).select());S.comments=S.comments.filter(c=>c.id!==t.dataset.delc);renderAll();return}
+  if(t.dataset.mushof){setOwner(t.dataset.mushof,true);location.hash='#mushaf';return}
   if(t.dataset.close){S.sel=null;renderSel()}
   }catch(er){toast('تعذّر: '+(er.message||''));t.disabled=false;if(t.id==='sGo')t.textContent='إرسال'}});
 document.addEventListener('change',e=>{const i=e.target;
   if(i.dataset&&i.dataset.pick&&i.files&&i.files[0]){const f=i.files[0];i.value='';if(f.size>50*1024*1024){toast('الملف أكبر من 50 ميغابايت');return}setPend(f);return}
   if(i.dataset&&i.dataset.ck!==undefined){S.myChecks={...S.myChecks,[i.dataset.ck]:i.checked};i.nextElementSibling.classList.toggle('done',i.checked);
-    sb.from('checks').upsert({student:S.uid,day:today,done:S.myChecks}).then(({error})=>{if(error)toast('تعذّر حفظ العلامة');else loadBoard()})}});
+    sb.from('checks').upsert({student:S.uid,day:today,done:{...S.myChecks,_n:((daily(S.prof.section).tasks)||[]).filter(Boolean).length}}).then(({error})=>{if(error)toast('تعذّر حفظ العلامة');else loadBoard()})}});
 
 /* --- التنقل --- */
 function route(){let v=(location.hash||'#home').slice(1);if(!S.uid)v='auth';else if(!['home','me','buddy','mushaf','teacher'].includes(v)||(v==='teacher'&&!isT()))v='home';
