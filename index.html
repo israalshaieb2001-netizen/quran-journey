@@ -278,6 +278,7 @@ const planOf=id=>((S.profiles[id]||{}).plan)||{};
 const pagesOf=k=>{const[a,b]=SEC[k].p;return Array.from({length:b-a+1},(_,i)=>a+i)};
 const PBASE=/quran-journey-site\//.test(location.pathname)?'pages/':'quran-journey-site/pages/';
 const pimg=n=>PBASE+String(n).padStart(3,'0')+'.webp';
+const pimgAlt=n=>(PBASE==='pages/'?'../pages/':'pages/')+String(n).padStart(3,'0')+'.webp';
 const AY=[
 ['﴿وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِن مُّدَّكِرٍ﴾','سورة القمر: 17'],
 ['﴿بَلْ هُوَ آيَاتٌ بَيِّنَاتٌ فِي صُدُورِ الَّذِينَ أُوتُوا الْعِلْمَ﴾','سورة العنكبوت: 49'],
@@ -482,7 +483,7 @@ function renderMushaf(){
   $('#pPrev').disabled=M.page<=ps[0];$('#pNext').disabled=M.page>=ps[ps.length-1];
   $('#pTag').textContent=asg(M.page)?(SEC[k].free?'★ هذه من صفحات الورد':'★ هذه من صفحات حفظ اليوم'):(a?`صفحات اليوم: ${a}${b!==a?'–'+b:''}`:'');
   const key='p'+M.page,tag=M.owner+'|'+key;if(M.key===tag)return;flushMarks();M.key=tag;M.strokes=[];M.layers={};N.list=[];renderNotes();loadNotes();
-  $('#pageBox').innerHTML=`<div class="page"><img id="pg" alt="صفحة ${M.page} من المصحف" src="${pimg(M.page)}" onerror="this.parentElement.outerHTML='<div class=&quot;empty&quot;>هذه الصفحة لم تُرفع إلى الموقع بعد.</div>'"><canvas id="cv" class="${M.tool==='n'?'off':''}"></canvas></div>`;
+  $('#pageBox').innerHTML=`<div class="page"><img id="pg" alt="صفحة ${M.page} من المصحف" src="${pimg(M.page)}" data-alt="${pimgAlt(M.page)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else{this.parentElement.outerHTML='<div class=&quot;empty&quot;>هذه الصفحة لم تُرفع إلى الموقع بعد.</div>'}"><canvas id="cv" class="${M.tool==='n'?'off':''}"></canvas></div>`;
   M.img=$('#pg');M.cv=$('#cv');M.img.onload=fit;new ResizeObserver(fit).observe(M.img);bindCanvas();
   $('#mStat').textContent='جارٍ تحميل العلامات…';const owner=M.owner;
   sb.from('marks').select('author,strokes').eq('student',owner).eq('page',key).then(r=>{if(M.key!==tag)return;
