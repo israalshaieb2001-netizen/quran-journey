@@ -98,6 +98,7 @@ nav a.on{background:#f3efe2;color:var(--pine);font-weight:700}
   <div id="upOnly" class="stack" hidden>
     <input id="aName" placeholder="اسمكِ كما تريدين أن يظهر" maxlength="40">
     <div class="seg"><label><input type="radio" name="aSec" value="baqarah" checked>سورة البقرة</label><label><input type="radio" name="aSec" value="nisa">سورة النساء</label></div>
+    <div class="seg"><label><input type="radio" name="aSec" value="free">الحفظ الحر (أي سورة)</label></div>
   </div>
   <input id="aEmail" type="email" placeholder="البريد الإلكتروني" autocomplete="email" dir="ltr">
   <input id="aPass" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" autocomplete="current-password" dir="ltr">
@@ -179,7 +180,7 @@ nav a.on{background:#f3efe2;color:var(--pine);font-weight:700}
   <p class="mut" style="margin:6px 0 12px">سطّري تحت ما يحتاج تركيزاً أكثر، أو ظلّليه، أو ضعي علامة بالقلم. تُحفظ العلامات تلقائياً، ويرى مصحفَ الطالبة هي ورفيقتها والمعلمة، ولكل واحدة لون. كلٌّ تتراجع عن علاماتها هي فقط.</p>
   <div class="row"><select id="mOwner" aria-label="مصحف من"></select></div>
   <p class="legend" id="mLegend"><span><i style="background:#d9576b"></i>صاحبة المصحف</span><span><i style="background:#8e44ad"></i>الرفيقة</span><span><i style="background:#1f8a5b"></i>المعلمة</span></p>
-  <div class="row" style="margin-top:8px"><select id="mSec"><option value="baqarah">قسم سورة البقرة (ص 2–49)</option><option value="nisa">قسم سورة النساء (ص 77–106)</option></select></div>
+  <div class="row" style="margin-top:8px"><select id="mSec"><option value="baqarah">قسم سورة البقرة (ص 2–49)</option><option value="nisa">قسم سورة النساء (ص 77–106)</option><option value="free">المصحف كاملاً (الحفظ الحر)</option></select><select id="mSurah" aria-label="الانتقال إلى سورة"></select></div>
   <div class="pnav"><button class="btn ghost" id="pPrev">→ السابقة</button><select id="pSel" aria-label="رقم الصفحة"></select><button class="btn ghost" id="pNext">التالية ←</button></div>
   <p class="ptag" id="pTag"></p>
   <div class="tools" id="tools">
@@ -251,6 +252,11 @@ details.card summary{cursor:pointer;font-family:"Reem Kufi";font-size:19px;min-h
     </div>
   </details>
   <div id="pendBox"></div>
+  <style>.ovs{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--card)}.ovs+.ovs{margin-top:12px}.ovs .sub{margin-top:10px}
+  .tl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tl span{font-size:14px;border-radius:99px;padding:2px 10px}.tl .y{background:#e3f1ea;color:#1f6b4a}.tl .n{background:#fbe3e6;color:#b23a4c}
+  #mSurah{margin-top:8px}</style>
+  <div class="card stack"><div class="row" style="justify-content:space-between"><h3 style="flex:1 1 auto">متابعة مهام الطالبات</h3><input type="date" id="ovDay" aria-label="اليوم" style="flex:0 1 170px"><button class="btn" id="ovGo" style="flex:none">عرض مهام كل الطالبات</button></div>
+  <p class="mut" style="margin:0">ترين في صفحة واحدة: مهام كل طالبة ✓ و✗، وتسجيلاتها، وتصحيحات رفيقتها، وتكتبين تعليقكِ مباشرة.</p><div id="ovBox"></div></div>
   <div class="card">
     <div class="row" style="justify-content:space-between"><h3 style="flex:1 1 auto">الطالبات والرفيقات</h3><button class="btn ghost sm" id="refresh" style="flex:none">تحديث</button></div>
     <div id="stuTable" style="margin-top:10px"></div>
@@ -264,7 +270,11 @@ details.card summary{cursor:pointer;font-family:"Reem Kufi";font-size:19px;min-h
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-const SEC={baqarah:{n:'سورة البقرة',t:286,p:[2,49]},nisa:{n:'سورة النساء',t:176,p:[77,106]}};
+const SEC={baqarah:{n:'سورة البقرة',t:286,p:[2,49]},nisa:{n:'سورة النساء',t:176,p:[77,106]},free:{n:'الحفظ الحر',t:0,p:[1,604],free:true}};
+const SN=["الفاتحة", "البقرة", "آل عمران", "النساء", "المائدة", "الأنعام", "الأعراف", "الأنفال", "التوبة", "يونس", "هود", "يوسف", "الرعد", "إبراهيم", "الحجر", "النحل", "الإسراء", "الكهف", "مريم", "طه", "الأنبياء", "الحج", "المؤمنون", "النور", "الفرقان", "الشعراء", "النمل", "القصص", "العنكبوت", "الروم", "لقمان", "السجدة", "الأحزاب", "سبأ", "فاطر", "يس", "الصافات", "ص", "الزمر", "غافر", "فصلت", "الشورى", "الزخرف", "الدخان", "الجاثية", "الأحقاف", "محمد", "الفتح", "الحجرات", "ق", "الذاريات", "الطور", "النجم", "القمر", "الرحمن", "الواقعة", "الحديد", "المجادلة", "الحشر", "الممتحنة", "الصف", "الجمعة", "المنافقون", "التغابن", "الطلاق", "التحريم", "الملك", "القلم", "الحاقة", "المعارج", "نوح", "الجن", "المزمل", "المدثر", "القيامة", "الإنسان", "المرسلات", "النبأ", "النازعات", "عبس", "التكوير", "الانفطار", "المطففين", "الانشقاق", "البروج", "الطارق", "الأعلى", "الغاشية", "الفجر", "البلد", "الشمس", "الليل", "الضحى", "الشرح", "التين", "العلق", "القدر", "البينة", "الزلزلة", "العاديات", "القارعة", "التكاثر", "العصر", "الهمزة", "الفيل", "قريش", "الماعون", "الكوثر", "الكافرون", "النصر", "المسد", "الإخلاص", "الفلق", "الناس"],AC=[7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98, 135, 112, 78, 118, 64, 77, 227, 93, 88, 69, 60, 34, 30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29, 18, 45, 60, 49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12, 12, 30, 52, 52, 44, 28, 28, 20, 56, 40, 31, 50, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6],SP=[1, 2, 50, 77, 106, 128, 151, 177, 187, 208, 221, 235, 249, 255, 262, 267, 282, 293, 305, 312, 322, 332, 342, 350, 359, 367, 377, 385, 396, 404, 411, 415, 418, 428, 434, 440, 446, 453, 458, 467, 477, 483, 489, 496, 499, 502, 507, 511, 515, 518, 520, 523, 526, 528, 531, 534, 537, 542, 545, 549, 551, 553, 554, 556, 558, 560, 562, 564, 566, 568, 570, 572, 574, 575, 577, 578, 580, 582, 583, 585, 586, 587, 587, 589, 590, 591, 591, 592, 593, 594, 595, 595, 596, 596, 597, 597, 598, 598, 599, 599, 600, 600, 601, 601, 601, 602, 602, 602, 603, 603, 603, 604, 604, 604];
+const surahAt=n=>{let i=0;while(i<113&&SP[i+1]<=n)i++;return i};
+const planText=p=>p&&+p.surah?`سورة ${SN[p.surah-1]}${p.from?`: الآيات ${p.from}${p.to&&+p.to!==+p.from?'–'+p.to:''}`:''}${p.pFrom?` · صفحة ${p.pFrom}${p.pTo&&+p.pTo!==+p.pFrom?'–'+p.pTo:''}`:''}`:'';
+const planOf=id=>((S.profiles[id]||{}).plan)||{};
 const pagesOf=k=>{const[a,b]=SEC[k].p;return Array.from({length:b-a+1},(_,i)=>a+i)};
 const PBASE=/quran-journey-site\//.test(location.pathname)?'pages/':'quran-journey-site/pages/';
 const pimg=n=>PBASE+String(n).padStart(3,'0')+'.webp';
@@ -370,10 +380,15 @@ async function loadBoard(){try{const[a,b]=await Promise.all([sb.rpc('week_board'
 
 /* --- عرض --- */
 function safe(box,fn){const a=document.activeElement;if(a&&box.contains(a)&&a.matches('textarea,input,select')){box._p=fn;return}box._p=null;fn();box.querySelectorAll('[data-dr]').forEach(t=>{if(S.drafts[t.dataset.dr])t.value=S.drafts[t.dataset.dr]})}
-document.addEventListener('focusout',()=>setTimeout(()=>{for(const b of [$('#meBox'),$('#buddyBox'),$('#stuDetail')])if(b._p&&!b.contains(document.activeElement))safe(b,b._p)},50));
+document.addEventListener('focusout',()=>setTimeout(()=>{for(const b of [$('#meBox'),$('#buddyBox'),$('#stuDetail'),$('#ovBox')])if(b._p&&!b.contains(document.activeElement))safe(b,b._p)},50));
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.dr)S.drafts[t.dataset.dr]=t.value});
 
-function renderHome(){$('#reqCards').innerHTML=Object.keys(SEC).map(k=>{const d=daily(k),T=SEC[k].t,to=+d.to||0,pct=Math.min(100,Math.round(to/T*100)),tasks=(d.tasks||[]).filter(Boolean);
+function freeCard(){const d=daily('free'),tasks=(d.tasks||[]).filter(Boolean),me=S.prof&&S.prof.section==='free'?planText(S.prof.plan):'';
+  return`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="flex:1 1 auto">الحفظ الحر</h3>${d.date&&d.date!==today?`<span class="pill" style="flex:none">آخر تحديث ${esc(d.date)}</span>`:''}</div>
+  <div class="mut">كل طالبة تحفظ من أي سورة، وتحدد وردها من «صفحتي».</div>
+  ${S.prof&&S.prof.section==='free'?(me?`<div class="range" style="font-size:22px">${esc(me)}</div><div><a class="btn ghost sm" style="display:inline-flex;align-items:center;text-decoration:none" href="#mushaf" data-go="free">افتحي صفحة الحفظ</a></div>`:'<div class="note">لم تحددي وردكِ بعد. حدّديه من «صفحتي».</div>'):''}
+  ${d.details?`<div class="note">${esc(d.details)}</div>`:''}${tasks.length?`<ol class="tasks">${tasks.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:''}</div>`}
+function renderHome(){$('#reqCards').innerHTML=Object.keys(SEC).map(k=>{if(SEC[k].free)return freeCard();const d=daily(k),T=SEC[k].t,to=+d.to||0,pct=Math.min(100,Math.round(to/T*100)),tasks=(d.tasks||[]).filter(Boolean);
   return`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="flex:1 1 auto">قسم ${SEC[k].n}</h3>${d.date&&d.date!==today?`<span class="pill" style="flex:none">آخر تحديث ${esc(d.date)}</span>`:''}</div>
   ${d.from?`<div class="range">من الآية ${esc(d.from)} إلى ${esc(d.to||d.from)}</div>`:`<div class="mut">لم تحدد المعلمة مطلوب اليوم بعد.</div>`}
   ${d.pFrom?`<div class="row"><span class="pill" style="flex:none">صفحات المصحف ${esc(d.pFrom)}${d.pTo&&d.pTo!=d.pFrom?'–'+esc(d.pTo):''}</span><a class="btn ghost sm" style="flex:none;display:inline-flex;align-items:center;text-decoration:none" href="#mushaf" data-go="${k}">افتحي صفحة الحفظ</a></div>`:''}
@@ -401,9 +416,10 @@ function renderMe(){safe($('#meBox'),()=>{const p=S.prof;if(!p){$('#meBox').inne
   const gen=S.comments.filter(c=>c.student===S.uid&&!c.sub);
   $('#meBox').innerHTML=`<h2>صفحة ${esc(p.name)}</h2>
   <div class="row"><span style="flex:none" class="pill">قسم ${SEC[p.section].n}</span><span style="flex:none" class="pill">رفيقتي: ${b?esc(name(b)):'لم تُحدد بعد'}</span>${S.board?`<span style="flex:none" class="pill">★ إنجازكِ هذا الأسبوع: ${S.board.cur[S.uid]||0} مهمة</span>`:''}</div>
+  ${p.section==='free'?`<div class="card stack"><h3>وردي في الحفظ الحر</h3>${p.plan&&+p.plan.surah?`<div class="range" style="font-family:'Reem Kufi';font-size:20px;color:var(--pine2)">${esc(planText(p.plan))}</div>`:'<p class="mut" style="margin:0">اختاري السورة والآيات التي تحفظينها الآن.</p>'}${planForm(S.uid)}</div>`:''}
   <div class="grid2">
     <div class="card"><div class="row" style="justify-content:space-between"><h3 style="flex:1 1 auto">قائمة اليوم</h3><span class="pill" style="flex:none">${n} / ${tasks.length}</span></div>
-      ${d.from?`<p class="mut" style="margin:6px 0">المطلوب: من الآية ${esc(d.from)} إلى ${esc(d.to||d.from)}</p>`:''}
+      ${p.section==='free'?(planText(p.plan)?`<p class="mut" style="margin:6px 0">وردي: ${esc(planText(p.plan))}</p>`:''):d.from?`<p class="mut" style="margin:6px 0">المطلوب: من الآية ${esc(d.from)} إلى ${esc(d.to||d.from)}</p>`:''}
       ${tasks.length?`<ul class="chk">${tasks.map((t,i)=>`<li><label><input type="checkbox" data-ck="${i}" ${done[i]?'checked':''}><span class="${done[i]?'done':''}">${esc(t)}</span></label></li>`).join('')}</ul>`:'<div class="empty">لا توجد مهام لليوم بعد.</div>'}
     </div>
     <div class="card stack"><h3>إرسال تسميع أو واجب</h3>
@@ -457,15 +473,16 @@ function renderMushaf(){
   if(!os.length){$('#pageBox').innerHTML='<div class="empty">لا توجد طالبات بعد.</div>';own.innerHTML='';return}
   if(!M.owner||!os.some(x=>x[0]===M.owner))setOwner(os[0][0],true);
   own.innerHTML=os.map(([id,l])=>`<option value="${esc(id)}" ${id===M.owner?'selected':''}>${esc(l)}</option>`).join('');own.parentElement.hidden=os.length<2;
-  const sel=$('#mSec'),k=sel.value,d=daily(k),ps=pagesOf(k),a=+d.pFrom||0,b=+d.pTo||a;$('#nAyah').max=SEC[k].t;
+  const sel=$('#mSec'),k=sel.value,d=SEC[k].free?planOf(M.owner):daily(k),ps=pagesOf(k),a=+d.pFrom||0,b=+d.pTo||a;$('#nAyah').max=SEC[k].t||286;
+  const ms=$('#mSurah');ms.hidden=!SEC[k].free;if(SEC[k].free&&!ms.options.length)ms.innerHTML='<option value="">الانتقال إلى سورة…</option>'+SN.map((n,i)=>`<option value="${SP[i]}">${i+1}. ${n} (ص ${SP[i]})</option>`).join('');
   if(M.sec!==k){M.sec=k;M.page=null}
   if(!M.page)M.page=ps.includes(a)?a:ps[0];
   const asg=n=>a&&n>=a&&n<=b;
-  $('#pSel').innerHTML=ps.map(n=>`<option value="${n}" ${n===M.page?'selected':''}>صفحة ${n}${asg(n)?' ★ مطلوب اليوم':''}</option>`).join('');
+  $('#pSel').innerHTML=ps.map(n=>`<option value="${n}" ${n===M.page?'selected':''}>صفحة ${n}${SEC[k].free?' · '+SN[surahAt(n)]:''}${asg(n)?' ★ '+(SEC[k].free?'وردي':'مطلوب اليوم'):''}</option>`).join('');
   $('#pPrev').disabled=M.page<=ps[0];$('#pNext').disabled=M.page>=ps[ps.length-1];
-  $('#pTag').textContent=asg(M.page)?'★ هذه من صفحات حفظ اليوم':(a?`صفحات اليوم: ${a}${b!==a?'–'+b:''}`:'');
+  $('#pTag').textContent=asg(M.page)?(SEC[k].free?'★ هذه من صفحات الورد':'★ هذه من صفحات حفظ اليوم'):(a?`صفحات اليوم: ${a}${b!==a?'–'+b:''}`:'');
   const key='p'+M.page,tag=M.owner+'|'+key;if(M.key===tag)return;flushMarks();M.key=tag;M.strokes=[];M.layers={};N.list=[];renderNotes();loadNotes();
-  $('#pageBox').innerHTML=`<div class="page"><img id="pg" alt="صفحة ${M.page} من المصحف" src="${pimg(M.page)}"><canvas id="cv" class="${M.tool==='n'?'off':''}"></canvas></div>`;
+  $('#pageBox').innerHTML=`<div class="page"><img id="pg" alt="صفحة ${M.page} من المصحف" src="${pimg(M.page)}" onerror="this.parentElement.outerHTML='<div class=&quot;empty&quot;>هذه الصفحة لم تُرفع إلى الموقع بعد.</div>'"><canvas id="cv" class="${M.tool==='n'?'off':''}"></canvas></div>`;
   M.img=$('#pg');M.cv=$('#cv');M.img.onload=fit;new ResizeObserver(fit).observe(M.img);bindCanvas();
   $('#mStat').textContent='جارٍ تحميل العلامات…';const owner=M.owner;
   sb.from('marks').select('author,strokes').eq('student',owner).eq('page',key).then(r=>{if(M.key!==tag)return;
@@ -503,7 +520,7 @@ function renderNotes(){const box=$('#nList');if(!box)return;const all=$('#nFilte
   box.innerHTML=all&&!N.all?'<p class="mut">جارٍ التحميل…</p>':L.length?L.map(n=>noteHTML(n,all)).join(''):`<div class="empty">${all?'لا ملاحظات في هذا القسم بعد.':'لا ملاحظات على هذه الصفحة بعد.'}</div>`}
 $('#nFilter').onchange=()=>{if($('#nFilter').value==='all'&&!N.all)loadAllNotes();renderNotes()};$('#nKind').onchange=renderNotes;
 $('#nAdd').onclick=async()=>{const body=$('#nBody').value.trim(),ay=+$('#nAyah').value||null,b=$('#nAdd');if(!body){toast('اكتبي الملاحظة أولاً');return}if(!M.key)return;
-  if(ay&&(ay<1||ay>SEC[$('#mSec').value].t)){toast('رقم الآية غير صحيح');return}
+  if(ay&&(ay<1||ay>(SEC[$('#mSec').value].t||286))){toast('رقم الآية غير صحيح');return}
   const[o,k]=M.key.split('|');b.disabled=true;
   try{const r=ok(await sb.from('page_notes').insert({student:o,page:k,kind:document.querySelector('[name=nk]:checked').value,ayah:ay,body}).select().single());N.list.push(r);if(N.all)N.all.push(r);$('#nBody').value='';$('#nAyah').value='';renderNotes();toast('أُضيفت الملاحظة ✓')}
   catch(er){toast('تعذّر الحفظ: '+er.message)}b.disabled=false};
@@ -516,6 +533,7 @@ $('#tools').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   if(b.id==='clr'){if(!M.strokes.length)return;if(b.dataset.c){M.strokes=[];draw();saveMarks();b.textContent='مسح علاماتي';delete b.dataset.c}else{b.dataset.c=1;b.textContent='اضغطي للتأكيد';setTimeout(()=>{b.textContent='مسح علاماتي';delete b.dataset.c},3000)}return}
   M.tool=b.dataset.t;document.querySelectorAll('#tools [data-t]').forEach(x=>x.classList.toggle('on',x===b));if(M.cv)M.cv.classList.toggle('off',M.tool==='n')});
 $('#mSec').addEventListener('change',renderMushaf);
+$('#mSurah').addEventListener('change',e=>{const v=+e.target.value;e.target.value='';if(v){M.page=v;renderMushaf()}});
 const goPage=n=>{const ps=pagesOf($('#mSec').value);if(!ps.includes(n))return;M.page=n;renderMushaf();$('#pSel').scrollIntoView({block:'nearest'})};
 $('#pPrev').onclick=()=>goPage(M.page-1);$('#pNext').onclick=()=>goPage(M.page+1);$('#pSel').onchange=e=>goPage(+e.target.value);
 document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;const sel=$('#mSec');if(S.prof&&S.prof.role!=='teacher')M.owner=S.uid;sel.value=a.dataset.go;M.sec=null;M.key=null});
@@ -524,13 +542,13 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!
 async function saveSettings(patch){const next={daily:{...(S.set.daily||{})},msg:S.set.msg||{}};if(patch.daily)for(const k in patch.daily)next.daily[k]={...(next.daily[k]||{}),...patch.daily[k]};if(patch.msg)next.msg=patch.msg;
   const rows=ok(await sb.from('settings').update({daily:next.daily,msg:next.msg,updated_at:new Date().toISOString()}).eq('id',1).select());if(!rows.length)throw new Error('لا تملكين صلاحية المعلمة');S.set={...S.set,...next};renderMsg();renderHome()}
 function renderDailyForms(){const box=$('#dailyForms');if(box.contains(document.activeElement))return;
-  box.innerHTML=Object.keys(SEC).map(k=>{const d=daily(k);return`<div class="stack" data-sec="${k}"><h3>قسم ${SEC[k].n}</h3>
-  <div class="row"><input type="number" min="1" max="${SEC[k].t}" data-f="from" placeholder="من الآية" value="${esc(d.from||'')}"><input type="number" min="1" max="${SEC[k].t}" data-f="to" placeholder="إلى الآية" value="${esc(d.to||'')}"></div>
+  box.innerHTML=Object.keys(SEC).map(k=>{const d=daily(k),F=SEC[k].free;return`<div class="stack" data-sec="${k}"><h3>${F?'الحفظ الحر':'قسم '+SEC[k].n}</h3>${F?'<p class="mut" style="margin:0">كل طالبة تحدد وردها من «صفحتي»، وأنتِ تكتبين هنا المهام والتوجيه العام.</p>':''}
+  ${F?'':`<div class="row"><input type="number" min="1" max="${SEC[k].t}" data-f="from" placeholder="من الآية" value="${esc(d.from||'')}"><input type="number" min="1" max="${SEC[k].t}" data-f="to" placeholder="إلى الآية" value="${esc(d.to||'')}"></div>`}
   <textarea data-f="details" placeholder="تفاصيل أو توجيه لليوم">${esc(d.details||'')}</textarea>
   <textarea data-f="tasks" placeholder="المهام: كل مهمة في سطر&#10;حفظ الآيات الجديدة&#10;تسميعها للرفيقة&#10;مراجعة ورد الأمس">${esc((d.tasks||[]).join('\n'))}</textarea>
-  <div class="row"><input type="number" min="${SEC[k].p[0]}" max="${SEC[k].p[1]}" data-f="pFrom" placeholder="من صفحة (${SEC[k].p[0]}–${SEC[k].p[1]})" value="${esc(d.pFrom||'')}"><input type="number" min="${SEC[k].p[0]}" max="${SEC[k].p[1]}" data-f="pTo" placeholder="إلى صفحة" value="${esc(d.pTo||'')}"></div>
-  <button class="btn" data-save="${k}">حفظ مطلوب ${SEC[k].n}</button></div>`}).join('')}
-$('#dailyForms').addEventListener('click',async e=>{const b=e.target.closest('[data-save]');if(!b)return;const k=b.dataset.save,f=b.closest('[data-sec]'),v=n=>f.querySelector(`[data-f=${n}]`).value.trim();
+  ${F?'':`<div class="row"><input type="number" min="${SEC[k].p[0]}" max="${SEC[k].p[1]}" data-f="pFrom" placeholder="من صفحة (${SEC[k].p[0]}–${SEC[k].p[1]})" value="${esc(d.pFrom||'')}"><input type="number" min="${SEC[k].p[0]}" max="${SEC[k].p[1]}" data-f="pTo" placeholder="إلى صفحة" value="${esc(d.pTo||'')}"></div>`}
+  <button class="btn" data-save="${k}">حفظ ${F?'مهام الحفظ الحر':'مطلوب '+SEC[k].n}</button></div>`}).join('')}
+$('#dailyForms').addEventListener('click',async e=>{const b=e.target.closest('[data-save]');if(!b)return;const k=b.dataset.save,f=b.closest('[data-sec]'),v=n=>{const el=f.querySelector(`[data-f=${n}]`);return el?el.value.trim():''};
   const from=+v('from')||0,to=+v('to')||from;if(from&&(from>SEC[k].t||to>SEC[k].t||to<from)){toast('راجعي أرقام الآيات');return}
   const[pa,pb]=SEC[k].p,pFrom=+v('pFrom')||0,pTo=+v('pTo')||pFrom;if(pFrom&&(pFrom<pa||pTo>pb||pTo<pFrom)){toast(`صفحات هذا القسم من ${pa} إلى ${pb}`);return}
   b.disabled=true;try{await saveSettings({daily:{[k]:{from,to,pFrom,pTo,details:v('details'),tasks:v('tasks').split('\n').map(s=>s.trim()).filter(Boolean),date:today}}});toast('تم الحفظ ✓')}catch(er){toast('تعذّر الحفظ: '+er.message)}b.disabled=false});
@@ -576,6 +594,7 @@ function renderSel(){safe($('#stuDetail'),()=>{const id=S.sel;if(!id){$('#stuDet
   const wk=Object.entries(S.selChecks).filter(([d])=>d>=WK).reduce((x,[,o])=>x+cnt(o),0),mx=Math.max(1,...days.map(d=>{const o=S.selChecks[d];return o&&o._n?o._n:cnt(o)}));
   const dn=ds=>{const[y,m,dd]=ds.split('-').map(Number);try{return new Date(y,m-1,dd).toLocaleDateString('ar',{weekday:'short'})}catch(e){return ds}};
   $('#stuDetail').innerHTML=`<div class="card stack"><div class="row" style="justify-content:space-between"><h3 style="flex:1 1 auto">صفحة ${esc(name(id))}</h3><button class="btn ghost sm" style="flex:none" data-mushof="${esc(id)}">مصحفها</button><button class="btn ghost sm" style="flex:none" data-remove="${esc(id)}">إزالة من الحلقة</button><button class="btn ghost sm" style="flex:none" data-close="1">إغلاق</button></div>
+  ${P.section==='free'?`<details class="planbox"><summary><b>الورد:</b> ${esc(planText(P.plan)||'لم يُحدد بعد')} <span class="mut">(تعديل)</span></summary>${planForm(id)}</details>`:''}
   <div class="grid2"><div><b>مهام اليوم</b>${tasks.length?`<ul class="tlist">${tasks.map((t,i)=>`<li class="${td[i]===true?'y':'n'}"><span>${td[i]===true?'✓':'✗'}</span>${esc(t)}</li>`).join('')}</ul>`:'<p class="mut">لا مهام اليوم.</p>'}</div>
   <div><div class="row" style="justify-content:space-between"><b style="flex:1 1 auto">آخر 7 أيام</b><span class="pill" style="flex:none">★ هذا الأسبوع: ${wk} مهمة</span></div>
   <div class="days">${days.map(d=>{const o=S.selChecks[d],n=cnt(o),T=o&&o._n;return`<div class="day${d===today?' now':''}"><span class="v">${o?(T?n+'/'+T:n):'—'}</span><span class="col"><i style="height:${Math.round(n/mx*100)}%"></i></span><span class="mut">${esc(dn(d))}</span></div>`}).join('')}</div></div></div>
@@ -583,6 +602,40 @@ function renderSel(){safe($('#stuDetail'),()=>{const id=S.sel;if(!id){$('#stuDet
   ${gen.map(c=>`<div class="cm ${c.kind==='teacher'?'t':'b'}"><b>${c.kind==='teacher'?'ملاحظتك':'الرفيقة'} · ${esc(fmtT(c.created_at))}</b>${esc(c.body)} <button class="btn ghost sm" data-delc="${esc(c.id)}">حذف</button></div>`).join('')}
   <div>${S.selSubs.length?S.selSubs.map(s=>subCard(s,{form:'tc',ph:'تعليق المعلمة على هذا الإرسال'})).join(''):'<div class="empty">لم ترسل شيئاً بعد.</div>'}</div></div>`})}
 
+/* --- ورد الحفظ الحر --- */
+function planForm(id){const p=planOf(id);
+  return`<div class="stack planf" data-planfor="${esc(id)}"><select data-pf="surah"><option value="">اختاري السورة</option>${SN.map((n,i)=>`<option value="${i+1}" ${+p.surah===i+1?'selected':''}>${i+1}. ${n}</option>`).join('')}</select>
+  <div class="row"><input type="number" min="1" data-pf="from" placeholder="من الآية" value="${esc(p.from||'')}"><input type="number" min="1" data-pf="to" placeholder="إلى الآية" value="${esc(p.to||'')}"></div>
+  <div class="row"><input type="number" min="1" max="604" data-pf="pFrom" placeholder="من صفحة" value="${esc(p.pFrom||'')}"><input type="number" min="1" max="604" data-pf="pTo" placeholder="إلى صفحة" value="${esc(p.pTo||'')}"></div>
+  <div class="mut" data-pfhint>${+p.surah?`سورة ${SN[p.surah-1]}: ${AC[p.surah-1]} آية، تبدأ من صفحة ${SP[p.surah-1]}`:''}</div><button class="btn" data-plsave="${esc(id)}">حفظ الورد</button></div>`}
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.pf!=='surah')return;const f=t.closest('.planf'),i=+t.value-1;if(i<0)return;
+  f.querySelector('[data-pfhint]').textContent=`سورة ${SN[i]}: ${AC[i]} آية، تبدأ من صفحة ${SP[i]}`;f.querySelector('[data-pf=pFrom]').value=SP[i];f.querySelector('[data-pf=pTo]').value='';f.querySelector('[data-pf=from]').max=AC[i];f.querySelector('[data-pf=to]').max=AC[i]});
+async function savePlan(btn){const f=btn.closest('.planf'),id=btn.dataset.plsave,g=n=>+f.querySelector(`[data-pf=${n}]`).value||0;
+  const surah=g('surah'),from=g('from'),to=g('to')||from,pFrom=g('pFrom'),pTo=g('pTo')||pFrom;
+  if(!surah){toast('اختاري السورة');return}const T=AC[surah-1];
+  if(from&&(from<1||to>T||to<from)){toast(`آيات سورة ${SN[surah-1]} من 1 إلى ${T}`);return}
+  if(pFrom&&(pFrom<1||pTo>604||pTo<pFrom)){toast('صفحات المصحف من 1 إلى 604');return}
+  const plan={surah,from,to,pFrom,pTo,date:today};btn.disabled=true;
+  try{ok(await sb.from('profiles').update({plan}).eq('id',id).select());S.profiles[id].plan=plan;if(id===S.uid)S.prof.plan=plan;
+    $('#meBox')._p=null;renderMe();renderHome();if(S.sel===id)renderSel();renderOv();M.key=null;toast('حُفظ الورد ✓')}catch(er){toast('تعذّر الحفظ: '+er.message)}btn.disabled=false}
+/* --- متابعة اليوم (المعلمة) --- */
+const OV={day:null,subs:[],checks:{}};
+async function loadOv(){const day=$('#ovDay').value||today;OV.day=day;$('#ovBox').innerHTML='<p class="mut">جارٍ التحميل…</p>';
+  try{const[s,c,cm]=await Promise.all([sb.from('submissions').select('*').eq('day',day).order('created_at',{ascending:false}),sb.from('checks').select('student,done').eq('day',day),sb.from('comments').select('*').order('created_at')]);
+    OV.subs=ok(s)||[];OV.checks={};(ok(c)||[]).forEach(r=>OV.checks[r.student]=r.done||{});if(!cm.error)S.comments=cm.data||[];await signUrls(OV.subs)}catch(er){toast('تعذّر التحميل: '+er.message)}
+  $('#ovBox')._p=null;renderOv()}
+function renderOv(){const box=$('#ovBox');if(!box||!OV.day)return;safe(box,()=>{
+  const ids=Object.keys(S.profiles).filter(isStu),cnt=o=>Object.entries(o||{}).filter(([k,v])=>k!=='_n'&&v===true).length;
+  const sentN=ids.filter(i=>OV.subs.some(s=>s.student===i)).length;
+  box.innerHTML=`<p class="mut" style="margin:4px 0 10px">${OV.day===today?'اليوم':esc(OV.day)}: أرسلت ${sentN} من ${ids.length} طالبة.</p>`+Object.keys(SEC).map(k=>{const list=ids.filter(i=>S.profiles[i].section===k).sort((a,b)=>name(a).localeCompare(name(b),'ar'));if(!list.length)return'';
+    const tasks=(daily(k).tasks||[]).filter(Boolean);
+    return`<h3 style="margin:16px 0 8px">${SEC[k].free?'الحفظ الحر':'قسم '+SEC[k].n}</h3>`+list.map(i=>{const o=OV.checks[i],n=cnt(o),T=OV.day===today?tasks.length:(o&&o._n)||0,subs=OV.subs.filter(s=>s.student===i),pl=SEC[k].free?planText(planOf(i)):'';
+      return`<div class="ovs"><div class="row" style="justify-content:space-between"><b style="flex:1 1 auto">${esc(name(i))}</b><span class="pill" style="flex:none">${o?(T?n+'/'+T:n):'0'} مهام</span><button class="btn ghost sm" style="flex:none" data-ovopen="${esc(i)}">صفحتها</button></div>
+      ${pl?`<div class="mut">الورد: ${esc(pl)}</div>`:''}
+      ${OV.day===today&&tasks.length?`<div class="tl">${tasks.map((t,j)=>`<span class="${o&&o[j]===true?'y':'n'}">${o&&o[j]===true?'✓':'✗'} ${esc(t)}</span>`).join('')}</div>`:''}
+      ${subs.length?subs.map(s=>subCard(s,{form:'tc',ph:'تعليقكِ على هذا التسجيل'})).join(''):'<div class="mut" style="margin-top:6px">لم ترسل شيئاً في هذا اليوم.</div>'}</div>`}).join('')}).join('')||'<div class="empty">لا طالبات بعد.</div>'})}
+$('#ovGo').onclick=loadOv;$('#ovDay').onchange=loadOv;
+$('#ovBox').addEventListener('click',e=>{const b=e.target.closest('[data-ovopen]');if(b)openStudent(b.dataset.ovopen)});
 /* --- الأزرار --- */
 async function addComment(student,sub,kind,body){const r=ok(await sb.from('comments').insert({student,sub:sub||null,kind,body:body.slice(0,2000)}).select().single());S.comments.push(r)}
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
@@ -596,10 +649,11 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
       const ext=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,''),path=`${S.uid}/${Date.now()}.${ext}`,type=(f.type||'application/octet-stream').split(';')[0];
       ok(await sb.storage.from('recordings').upload(path,f,{contentType:type}));file={file_path:path,file_type:type,file_name:f.name.slice(0,80)}}
     const d=daily(S.prof.section);
-    const r=ok(await sb.from('submissions').insert({student:S.uid,kind:document.querySelector('[name=sk]:checked').value,body:text.slice(0,2000),...file,day:today,range:d.from?`الآيات ${d.from}–${d.to||d.from}`:''}).select().single());
+    const r=ok(await sb.from('submissions').insert({student:S.uid,kind:document.querySelector('[name=sk]:checked').value,body:text.slice(0,2000),...file,day:today,range:S.prof.section==='free'?planText(S.prof.plan):d.from?`الآيات ${d.from}–${d.to||d.from}`:''}).select().single());
     S.mySubs.unshift(r);await signUrls([r]);clear('sText');S.pend=null;if(S.pendUrl)URL.revokeObjectURL(S.pendUrl);S.pendUrl='';$('#meBox')._p=null;renderMe();toast('أُرسل ✓ بارك الله فيكِ');return}
   if(t.dataset.pc||t.dataset.pgen){const sub=t.dataset.pc||'',k=sub?'pc'+sub:'pgen',v=take(k);if(!v){toast('اكتبي التصحيح أولاً');return}t.disabled=true;await addComment(buddy(),sub,'buddy',v);clear(k);renderBuddy();toast('وصل تصحيحك لرفيقتك ✓');return}
-  if(t.dataset.tc||t.dataset.tgen){const sub=t.dataset.tc||'',k=sub?'tc'+sub:'tg'+S.sel,v=take(k);if(!v){toast('اكتبي الملاحظة أولاً');return}t.disabled=true;await addComment(S.sel,sub,'teacher',v);clear(k);renderSel();toast('أُرسلت الملاحظة ✓');return}
+  if(t.dataset.plsave){await savePlan(t);return}
+  if(t.dataset.tc||t.dataset.tgen){const sub=t.dataset.tc||'',k=sub?'tc'+sub:'tg'+S.sel,v=take(k),own=sub?([...S.selSubs,...OV.subs].find(x=>x.id===sub)||{}).student:S.sel;if(!v){toast('اكتبي الملاحظة أولاً');return}t.disabled=true;await addComment(own||S.sel,sub,'teacher',v);clear(k);renderSel();renderOv();toast('أُرسلت الملاحظة ✓');return}
   if(t.dataset.delc){ok(await sb.from('comments').delete().eq('id',t.dataset.delc).select());S.comments=S.comments.filter(c=>c.id!==t.dataset.delc);renderAll();return}
   if(t.dataset.approve){t.disabled=true;await setStatus(t.dataset.approve,'approved');toast('قُبلت الطالبة ✓');return}
   if(t.dataset.reject){t.disabled=true;await setStatus(t.dataset.reject,'rejected');toast('رُفض الطلب');return}
@@ -757,7 +811,7 @@ $('#exBox').addEventListener('click',async ev=>{const t=ev.target.closest('butto
 function route(){let v=(location.hash||'#home').slice(1);if(!S.uid)v='auth';else if(S.prof&&!isMem())v='wait';else if(!['home','me','buddy','mushaf','exams','teacher'].includes(v)||(v==='teacher'&&!isT()))v='home';
   document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));$('#nav').hidden=!S.uid||!isMem();
   if(v==='wait'){const r=S.prof.status==='rejected';$('#wTitle').textContent=r?'لم تتم الموافقة على حسابكِ':'حسابكِ بانتظار موافقة المعلمة';$('#wText').textContent=r?'هذا الموقع خاص بطالبات الحلقة. إن كنتِ منهن فتواصلي مع المعلمة.':'سجّلتِ بنجاح. ستفتح لكِ الحلقة بعد أن توافق المعلمة على انضمامكِ، فعودي لاحقاً واضغطي «تحديث».'}
-  if(v==='mushaf'){M.key=null;renderMushaf()}if(v==='teacher')loadProg();if(v==='exams'){renderExams();loadExams()}
+  if(v==='mushaf'){M.key=null;renderMushaf()}if(v==='teacher'){loadProg();if(!$('#ovDay').value)$('#ovDay').value=today}if(v==='exams'){renderExams();loadExams()}
   const na=document.querySelector('#nav a.on');if(na&&!$('#nav').hidden)try{na.scrollIntoView({inline:'nearest',block:'nearest'})}catch(e){}}
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
 function renderAll(){renderMsg();renderHome();renderStars();renderMe();renderBuddy();renderTeacher();renderSel();route()}
