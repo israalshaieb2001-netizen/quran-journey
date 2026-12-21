@@ -88,7 +88,13 @@ nav a.on{background:#f3efe2;color:var(--pine);font-weight:700}
     <div class="src" id="mSrc"></div>
   </div>
   <div class="date" id="dateLine"></div>
+  <style>.inst{display:flex;justify-content:center;margin-top:16px}.inst button{display:inline-flex;gap:10px;align-items:center;min-height:48px;padding:8px 20px;border-radius:99px;border:1.5px solid #c9a24a;background:#c9a24a22;color:#f6d982;font:700 16px "IBM Plex Sans Arabic";cursor:pointer}.inst svg{width:22px;height:22px}
+  .modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:20;padding:16px}.modal .card{max-width:420px;width:100%}.modal ol{margin:0;padding-inline-start:22px;line-height:2}</style>
+  <div class="inst" id="instWrap" hidden><button id="instBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>حمّلي الموقع كتطبيق</button></div>
 </div>
+<div class="modal" id="instModal" hidden><div class="card stack"><h3>تثبيت التطبيق على الآيفون</h3>
+  <ol><li>افتحي الموقع في <b>Safari</b></li><li>اضغطي زر <b>المشاركة</b> (مربع وفيه سهم لأعلى) أسفل الشاشة</li><li>اختاري <b>إضافة إلى الشاشة الرئيسية</b></li><li>اضغطي <b>إضافة</b>، فتظهر الأيقونة الذهبية</li></ol>
+  <button class="btn" id="instClose">حسناً</button></div></div>
 
 <!-- ===== الدخول ===== -->
 <style>.auth{max-width:440px;margin:0 auto}.tabs{display:flex;gap:6px;margin-bottom:14px}.tabs button{flex:1;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);cursor:pointer}.tabs button.on{background:var(--pine2);color:#fff;border-color:var(--pine2)}
@@ -261,6 +267,10 @@ details.card summary{cursor:pointer;font-family:"Reem Kufi";font-size:19px;min-h
     <div class="row" style="justify-content:space-between"><h3 style="flex:1 1 auto">الطالبات والرفيقات</h3><button class="btn ghost sm" id="refresh" style="flex:none">تحديث</button></div>
     <div id="stuTable" style="margin-top:10px"></div>
   </div>
+  <style>.grp{border:1px solid var(--line);border-radius:16px;padding:12px}.grp+.grp{margin-top:10px}.mchips{display:flex;flex-wrap:wrap;gap:6px}.mchips span{display:inline-flex;align-items:center;gap:4px;background:var(--paper);border-radius:99px;padding:3px 4px 3px 12px;font-size:15px}.mchips span.sh{outline:2px solid var(--gold)}.mchips button{border:0;background:none;cursor:pointer;font-size:16px;min-width:28px;min-height:28px;color:var(--mut)}
+  .bchips{display:flex;flex-wrap:wrap;gap:8px}.bchips button{min-height:44px;padding:6px 16px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);cursor:pointer}.bchips button.on{background:var(--pine2);color:#fff;border-color:var(--pine2)}.dot2{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--rose);vertical-align:middle}</style>
+  <div class="card stack"><div class="row" style="justify-content:space-between"><h3 style="flex:1 1 auto">مجموعات الرفيقات</h3><button class="btn" id="gNew" style="flex:none">+ مجموعة جديدة</button></div>
+  <p class="mut" style="margin:0">كل طالبات المجموعة رفيقات لبعض، يسمعن تسميع بعض ويصححن لبعض. ويمكن أن تكون الطالبة في أكثر من مجموعة، فتصبح رفيقة مشتركة بينها (عليها إطار ذهبي).</p><div id="gBox"></div></div>
   <div id="stuDetail"></div>
 </div></section>
 
@@ -314,13 +324,15 @@ const fmtT=t=>{try{return new Date(t).toLocaleString('ar',{day:'numeric',month:'
 const safeUrl=u=>/^https:\/\//i.test(String(u||''))?String(u):'';
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2800)}
 
-const S={uid:null,prof:null,profiles:{},set:{daily:{},msg:{}},mySubs:[],myChecks:{},comments:[],bSubs:[],bChecks:{},urls:{},drafts:{},sel:null,selSubs:[],prog:{},subCount:{},pend:null,pendUrl:'',rec:null};
+const S={groups:[],gm:[],bSel:null,uid:null,prof:null,profiles:{},set:{daily:{},msg:{}},mySubs:[],myChecks:{},comments:[],bSubs:[],bChecks:{},urls:{},drafts:{},sel:null,selSubs:[],prog:{},subCount:{},pend:null,pendUrl:'',rec:null};
 const name=id=>(S.profiles[id]&&S.profiles[id].name)||'طالبة';
 const daily=k=>(S.set.daily&&S.set.daily[k])||{};
 const isT=()=>S.prof&&S.prof.role==='teacher';
 const isStu=i=>!!S.profiles[i]&&S.profiles[i].role!=='teacher'&&S.profiles[i].status==='approved';
 const isMem=()=>!!S.prof&&(S.prof.role==='teacher'||S.prof.status==='approved');
-const buddy=()=>S.prof&&S.prof.buddy&&S.profiles[S.prof.buddy]?S.prof.buddy:null;
+const buddiesOf=id=>{const gs=new Set((S.gm||[]).filter(m=>m.student===id).map(m=>m.group_id));return[...new Set((S.gm||[]).filter(m=>gs.has(m.group_id)&&m.student!==id&&isStu(m.student)).map(m=>m.student))]};
+const buddies=()=>S.uid?buddiesOf(S.uid):[];
+const buddy=()=>buddies()[0]||null;
 
 /* --- رسالة اليوم --- */
 try{$('#dateLine').textContent=new Intl.DateTimeFormat('ar',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(now)+' · '+new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}).format(now)}catch(e){}
@@ -355,9 +367,11 @@ async function loadAll(){
     sb.from('submissions').select('*').eq('student',S.uid).order('created_at',{ascending:false}),
     sb.from('checks').select('*').eq('student',S.uid).eq('day',today).maybeSingle(),
     sb.from('comments').select('*').order('created_at')]);
+  const[gr,gmm]=await Promise.all([sb.from('buddy_groups').select('*').order('created_at'),sb.from('buddy_members').select('*')]);S.groups=gr.data||[];S.gm=gmm.data||[];
   S.profiles={};ok(profs).forEach(p=>S.profiles[p.id]=p);S.prof=S.profiles[S.uid]||null;
   S.set=ok(set)||{daily:{},msg:{}};S.mySubs=ok(subs);S.myChecks=(ok(chk)||{}).done||{};S.comments=ok(cms);
-  const b=buddy();if(b){const[bs,bc]=await Promise.all([sb.from('submissions').select('*').eq('student',b).order('created_at',{ascending:false}),sb.from('checks').select('*').eq('student',b).eq('day',today).maybeSingle()]);S.bSubs=ok(bs);S.bChecks=(ok(bc)||{}).done||{}}else{S.bSubs=[];S.bChecks={}}
+  const B=buddies();if(B.length){const[bs,bc]=await Promise.all([sb.from('submissions').select('*').in('student',B).order('created_at',{ascending:false}),sb.from('checks').select('*').in('student',B).eq('day',today)]);S.bSubs=ok(bs)||[];S.bChecks={};(ok(bc)||[]).forEach(r=>S.bChecks[r.student]=r.done||{})}else{S.bSubs=[];S.bChecks={}}
+  if(!B.includes(S.bSel))S.bSel=B[0]||null;
   await signUrls([...S.mySubs,...S.bSubs]);loadBoard();if(isMem())loadExams();
   $('#navT').hidden=!isT();renderAll()}
 
@@ -402,7 +416,7 @@ function media(s){if(!s.file_path)return'';const u=S.urls[s.file_path];if(!u)ret
 function subCard(s,o){const cs=S.comments.filter(c=>c.sub===s.id&&(o.only?o.only(c):true)),link=safeUrl(s.link);
   return`<div class="sub"><div class="hd"><span class="pill">${esc(s.kind)}</span><span class="mut">${esc(fmtT(s.created_at))}</span>${s.range?`<span class="mut">· ${esc(s.range)}</span>`:''}</div>
   ${s.body?`<div>${esc(s.body)}</div>`:''}${media(s)}${link?`<div><a href="${esc(link)}" target="_blank" rel="noopener">فتح الرابط</a></div>`:''}
-  ${cs.map(c=>`<div class="cm ${c.kind==='teacher'?'t':'b'}"><b>${c.kind==='teacher'?'ملاحظة المعلمة':c.author===S.uid?'تصحيحكِ':'تصحيح الرفيقة'} · ${esc(fmtT(c.created_at))}</b>${esc(c.body)}${c.author===S.uid||isT()?` <button class="btn ghost sm" data-delc="${esc(c.id)}">حذف</button>`:''}</div>`).join('')}
+  ${cs.map(c=>`<div class="cm ${c.kind==='teacher'?'t':'b'}"><b>${c.kind==='teacher'?'ملاحظة المعلمة':c.author===S.uid?'تصحيحكِ':'تصحيح '+esc(name(c.author))} · ${esc(fmtT(c.created_at))}</b>${esc(c.body)}${c.author===S.uid||isT()?` <button class="btn ghost sm" data-delc="${esc(c.id)}">حذف</button>`:''}</div>`).join('')}
   ${o.form?`<div class="stack" style="margin-top:10px"><textarea data-dr="${esc(o.form+s.id)}" placeholder="${esc(o.ph)}"></textarea><button class="btn sm" data-${o.form}="${esc(s.id)}">إرسال</button></div>`:''}</div>`}
 
 const MIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8 21h8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
@@ -416,7 +430,7 @@ function renderMe(){safe($('#meBox'),()=>{const p=S.prof;if(!p){$('#meBox').inne
   const d=daily(p.section),tasks=(d.tasks||[]).filter(Boolean),done=S.myChecks,n=tasks.filter((t,i)=>done[i]).length,b=buddy();
   const gen=S.comments.filter(c=>c.student===S.uid&&!c.sub);
   $('#meBox').innerHTML=`<h2>صفحة ${esc(p.name)}</h2>
-  <div class="row"><span style="flex:none" class="pill">قسم ${SEC[p.section].n}</span><span style="flex:none" class="pill">رفيقتي: ${b?esc(name(b)):'لم تُحدد بعد'}</span>${S.board?`<span style="flex:none" class="pill">★ إنجازكِ هذا الأسبوع: ${S.board.cur[S.uid]||0} مهمة</span>`:''}</div>
+  <div class="row"><span style="flex:none" class="pill">قسم ${SEC[p.section].n}</span><span style="flex:none" class="pill">${buddies().length>1?'رفيقاتي':'رفيقتي'}: ${buddies().length?esc(buddies().map(name).join('، ')):'لم تُحدد بعد'}</span>${S.board?`<span style="flex:none" class="pill">★ إنجازكِ هذا الأسبوع: ${S.board.cur[S.uid]||0} مهمة</span>`:''}</div>
   ${p.section==='free'?`<div class="card stack"><h3>وردي في الحفظ الحر</h3>${p.plan&&+p.plan.surah?`<div class="range" style="font-family:'Reem Kufi';font-size:20px;color:var(--pine2)">${esc(planText(p.plan))}</div>`:'<p class="mut" style="margin:0">اختاري السورة والآيات التي تحفظينها الآن.</p>'}${planForm(S.uid)}</div>`:''}
   <div class="grid2">
     <div class="card"><div class="row" style="justify-content:space-between"><h3 style="flex:1 1 auto">قائمة اليوم</h3><span class="pill" style="flex:none">${n} / ${tasks.length}</span></div>
@@ -435,15 +449,18 @@ function renderMe(){safe($('#meBox'),()=>{const p=S.prof;if(!p){$('#meBox').inne
   <h3>ما أرسلتُه</h3>
   <div>${S.mySubs.length?S.mySubs.map(s=>subCard(s,{only:c=>c.student===S.uid})).join(''):'<div class="empty">لم ترسلي شيئاً بعد. أول تسجيل يبدأ الرحلة.</div>'}</div>`})}
 
-function renderBuddy(){safe($('#buddyBox'),()=>{const box=$('#buddyBox'),b=buddy();
-  if(!b){box.innerHTML='<h2>رفيقتي</h2><div class="empty">لم تحدد المعلمة رفيقتك بعد. ستظهر هنا تسجيلاتها لتسمعيها وتصححي لها.</div>';return}
-  const bp=S.profiles[b],d=daily(bp.section),tasks=(d.tasks||[]).filter(Boolean),done=S.bChecks;
-  const gen=S.comments.filter(c=>c.student===b&&c.author===S.uid&&!c.sub);
-  box.innerHTML=`<h2>رفيقتي: ${esc(bp.name)}</h2><p class="mut" style="margin:0">اسمعي تسميعها وصححي أخطاءها بلطف: رقم الآية والكلمة الصحيحة. هي ترى تصحيحك في صفحتها.</p>
-  <div class="grid2"><div class="card"><h3>إنجازها اليوم</h3>${tasks.length?`<ul class="chk">${tasks.map((t,i)=>`<li><label style="cursor:default"><input type="checkbox" disabled ${done[i]?'checked':''}><span class="${done[i]?'done':''}">${esc(t)}</span></label></li>`).join('')}</ul>`:'<div class="empty">لا توجد مهام لليوم.</div>'}</div>
-  <div class="card stack"><h3>ملاحظة عامة لها</h3><textarea data-dr="pgen" placeholder="تشجيع أو ملاحظة عامة"></textarea><button class="btn" data-pgen="1">إرسال</button>
-  ${gen.map(c=>`<div class="cm b"><b>كتبتِ · ${esc(fmtT(c.created_at))}</b>${esc(c.body)}</div>`).join('')}</div></div>
-  <h3>تسجيلاتها وواجباتها</h3><div>${S.bSubs.length?S.bSubs.map(s=>subCard(s,{only:c=>c.author===S.uid,form:'pc',ph:'التصحيح: مثلاً الآية 12 — الصواب «…»'})).join(''):'<div class="empty">لم ترسل رفيقتك شيئاً بعد.</div>'}</div>`})}
+function renderBuddy(){safe($('#buddyBox'),()=>{const box=$('#buddyBox'),B=buddies();
+  if(!B.length){box.innerHTML='<h2>رفيقاتي</h2><div class="empty">لم تضعكِ المعلمة في مجموعة رفيقات بعد. ستظهر هنا تسجيلات رفيقاتكِ لتسمعيها وتصححي لهن.</div>';return}
+  if(!B.includes(S.bSel))S.bSel=B[0];const b=S.bSel,bp=S.profiles[b],d=daily(bp.section),tasks=(d.tasks||[]).filter(Boolean),done=S.bChecks[b]||{},subs=S.bSubs.filter(x=>x.student===b);
+  const gen=S.comments.filter(c=>c.student===b&&c.kind==='buddy'&&!c.sub);
+  box.innerHTML=`<h2>${B.length>1?'رفيقاتي':'رفيقتي'}</h2>
+  ${B.length>1?`<div class="bchips">${B.map(i=>`<button class="${i===b?'on':''}" data-bsel="${esc(i)}">${esc(name(i))}${S.bSubs.some(x=>x.student===i&&x.day===today)?' <i class="dot2"></i>':''}</button>`).join('')}</div>`:''}
+  <h3 style="font-size:22px">${esc(bp.name)}${bp.section==='free'&&planText(bp.plan)?` <span class="mut" style="font-size:15px">· ${esc(planText(bp.plan))}</span>`:''}</h3>
+  <p class="mut" style="margin:0">اسمعي تسميعها وصححي أخطاءها بلطف: رقم الآية والكلمة الصحيحة. هي ترى تصحيحكِ في صفحتها، وترينه أنتِ وبقية رفيقاتها.</p>
+  <div class="grid2"><div class="card"><h3>إنجازها اليوم</h3>${tasks.length?`<ul class="chk">${tasks.map((t,i)=>`<li><label style="cursor:default"><input type="checkbox" disabled ${done[i]===true?'checked':''}><span class="${done[i]===true?'done':''}">${esc(t)}</span></label></li>`).join('')}</ul>`:'<div class="empty">لا توجد مهام لليوم.</div>'}</div>
+  <div class="card stack"><h3>ملاحظة عامة لها</h3><textarea data-dr="pgen${esc(b)}" placeholder="تشجيع أو ملاحظة عامة"></textarea><button class="btn" data-pgen="${esc(b)}">إرسال</button>
+  ${gen.map(c=>`<div class="cm b"><b>${esc(who(c.author))} · ${esc(fmtT(c.created_at))}</b>${esc(c.body)}</div>`).join('')}</div></div>
+  <h3>تسجيلاتها وواجباتها</h3><div>${subs.length?subs.map(s=>subCard(s,{form:'pc',ph:'التصحيح: مثلاً الآية 12 — الصواب «…»'})).join(''):'<div class="empty">لم ترسل شيئاً بعد.</div>'}</div>`})}
 
 /* --- التسجيل الصوتي --- */
 function pickMime(){const c=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];if(!window.MediaRecorder)return null;for(const m of c)try{if(MediaRecorder.isTypeSupported(m))return m}catch(e){}return''}
@@ -467,7 +484,7 @@ window.addEventListener('beforeunload',e=>{if(S.rec||S.pend){e.preventDefault();
 const M={tool:'n',strokes:[],layers:{},cur:null,key:null,img:null,cv:null,sec:null,page:null,owner:null};
 const PAL={own:{u:'#d9576b',h:'rgba(242,209,75,.42)',p:'#2f7de1'},buddy:{u:'#8e44ad',h:'rgba(160,110,220,.30)',p:'#8e44ad'},teacher:{u:'#1f8a5b',h:'rgba(60,180,120,.30)',p:'#1f8a5b'}};
 const rel=a=>a===M.owner?'own':(S.profiles[a]&&S.profiles[a].role==='teacher')?'teacher':'buddy';
-function owners(){const o=[];if(S.prof)o.push([S.uid,isT()?'المصحف (للمعلمة)':'مصحفي']);const b=buddy();if(b)o.push([b,'مصحف رفيقتي: '+name(b)]);
+function owners(){const o=[];if(S.prof)o.push([S.uid,isT()?'المصحف (للمعلمة)':'مصحفي']);buddies().forEach(b=>o.push([b,'مصحف رفيقتي: '+name(b)]));
   if(isT())Object.keys(S.profiles).filter(isStu).sort((x,y)=>name(x).localeCompare(name(y),'ar')).forEach(i=>o.push([i,'مصحف '+name(i)]));return o}
 function renderMushaf(){
   const os=owners(),own=$('#mOwner');
@@ -566,21 +583,21 @@ function renderPending(){const box=$('#pendBox');if(!box)return;const P=S.profil
   <p class="mut" style="margin:4px 0 8px">لا تدخل الحلقةَ إلا من تقبلينها. اقبلي طالباتكِ فقط، وارفضي أي حساب لا تعرفينه.</p>
   ${pend.length?`<ul class="plist">${pend.map(i=>row(i,`<button class="btn sm" data-approve="${esc(i)}">قبول</button><button class="btn ghost sm" data-reject="${esc(i)}">رفض</button>`)).join('')}</ul>`:'<p class="mut">لا طلبات جديدة.</p>'}
   ${rej.length?`<details style="margin-top:8px"><summary class="mut" style="cursor:pointer">المرفوضات (${rej.length})</summary><ul class="plist">${rej.map(i=>row(i,`<button class="btn ghost sm" data-approve="${esc(i)}">قبول</button>`)).join('')}</ul></details>`:''}</div>`:''}
-async function setStatus(id,status){const P=S.profiles,ups=[[id,{status}]];if(status!=='approved'&&P[id].buddy){ups[0][1].buddy=null;if(P[P[id].buddy])ups.push([P[id].buddy,{buddy:null}])}
-  for(const[i,v]of ups){ok(await sb.from('profiles').update(v).eq('id',i).select());Object.assign(P[i],v)}renderTeacher()}
-function renderTeacher(){if(!isT())return;renderDailyForms();const box=$('#stuTable');if(box.contains(document.activeElement))return;
+async function setStatus(id,status){ok(await sb.from('profiles').update({status}).eq('id',id).select());S.profiles[id].status=status;
+  if(status!=='approved'&&(S.gm||[]).some(m=>m.student===id)){ok(await sb.from('buddy_members').delete().eq('student',id).select());S.gm=S.gm.filter(m=>m.student!==id);renderGroups()}renderTeacher()}
+function renderTeacher(){if(!isT())return;renderDailyForms();if(!$('#gBox').contains(document.activeElement))renderGroups();const box=$('#stuTable');if(box.contains(document.activeElement))return;
   renderPending();const ids=Object.keys(S.profiles).filter(isStu).sort((a,b)=>name(a).localeCompare(name(b),'ar'));
   if(!ids.length){box.innerHTML='<div class="empty">لا توجد طالبات مقبولات بعد. أرسلي رابط الموقع لطالباتكِ، ثم اقبلي طلباتهن من «طلبات الانضمام».</div>';return}
   box.innerHTML=Object.keys(SEC).map(k=>{const list=ids.filter(i=>S.profiles[i].section===k),T=(daily(k).tasks||[]).length;
-    return`<h3 style="margin:14px 0 4px;font-size:17px">قسم ${SEC[k].n} (${list.length})</h3>${list.length?`<table class="st"><thead><tr><th>الطالبة</th><th>القسم</th><th>الرفيقة</th><th>إنجاز اليوم</th><th></th></tr></thead><tbody>${list.map(i=>{const n=S.prog[i]||0,bd=S.profiles[i].buddy;
+    return`<h3 style="margin:14px 0 4px;font-size:17px">قسم ${SEC[k].n} (${list.length})</h3>${list.length?`<table class="st"><thead><tr><th>الطالبة</th><th>المساق (للنقل)</th><th>رفيقاتها</th><th>إنجاز اليوم</th><th></th></tr></thead><tbody>${list.map(i=>{const n=S.prog[i]||0;
     return`<tr><td data-l="الطالبة"><b>${esc(name(i))}</b><div class="mut">${S.subCount[i]||0} إرسال</div></td>
-    <td data-l="القسم"><select data-secof="${esc(i)}">${Object.keys(SEC).map(s=>`<option value="${s}" ${s===k?'selected':''}>${SEC[s].n}</option>`).join('')}</select></td>
-    <td data-l="الرفيقة"><select data-pair="${esc(i)}"><option value="">— بدون —</option>${ids.filter(j=>j!==i).map(j=>`<option value="${esc(j)}" ${bd===j?'selected':''}>${esc(name(j))}</option>`).join('')}</select></td>
+    <td data-l="المساق"><select data-secof="${esc(i)}">${Object.keys(SEC).map(s=>`<option value="${s}" ${s===k?'selected':''}>${SEC[s].n}</option>`).join('')}</select></td>
+    <td data-l="رفيقاتها">${esc(buddiesOf(i).map(name).join('، '))||'<span class="mut">—</span>'}</td>
     <td data-l="إنجاز اليوم">${T?`${n}/${T}<span class="bar"><i style="width:${Math.round(n/T*100)}%"></i></span>`:'—'}</td>
     <td data-l=""><button class="btn sm" data-open="${esc(i)}">صفحتها</button></td></tr>`}).join('')}</tbody></table>`:'<p class="mut">لا طالبات بعد.</p>'}`}).join('')}
 $('#refresh').onclick=async()=>{await loadAll();await loadProg()};
 $('#stuTable').addEventListener('change',async e=>{const t=e.target;try{
-  if(t.dataset.secof){ok(await sb.from('profiles').update({section:t.value}).eq('id',t.dataset.secof).select());S.profiles[t.dataset.secof].section=t.value;toast('تم نقل الطالبة');renderTeacher();return}
+  if(t.dataset.secof){ok(await sb.from('profiles').update({section:t.value}).eq('id',t.dataset.secof).select());S.profiles[t.dataset.secof].section=t.value;toast('نُقلت الطالبة إلى '+(SEC[t.value].free?'الحفظ الحر':'قسم '+SEC[t.value].n)+' ✓');renderTeacher();return}
   if(t.dataset.pair!==undefined){const a=t.dataset.pair,b=t.value||null,P=S.profiles,ups=[];
     const oa=P[a].buddy,ob=b?P[b].buddy:null;if(oa&&oa!==b)ups.push([oa,null]);if(ob&&ob!==a)ups.push([ob,null]);ups.push([a,b]);if(b)ups.push([b,a]);
     for(const[id,v]of ups){ok(await sb.from('profiles').update({buddy:v}).eq('id',id).select());P[id].buddy=v}toast(b?'تم تعيين الرفيقتين ✓':'أُزيلت الرفيقة');renderTeacher()}}
@@ -619,6 +636,24 @@ async function savePlan(btn){const f=btn.closest('.planf'),id=btn.dataset.plsave
   const plan={surah,from,to,pFrom,pTo,date:today};btn.disabled=true;
   try{ok(await sb.from('profiles').update({plan}).eq('id',id).select());S.profiles[id].plan=plan;if(id===S.uid)S.prof.plan=plan;
     $('#meBox')._p=null;renderMe();renderHome();if(S.sel===id)renderSel();renderOv();M.key=null;toast('حُفظ الورد ✓')}catch(er){toast('تعذّر الحفظ: '+er.message)}btn.disabled=false}
+/* --- مجموعات الرفيقات --- */
+function renderGroups(){const box=$('#gBox');if(!box||!isT())return;const ids=Object.keys(S.profiles).filter(isStu).sort((a,b)=>name(a).localeCompare(name(b),'ar'));
+  const cnt={};(S.gm||[]).forEach(m=>cnt[m.student]=(cnt[m.student]||0)+1);const none=ids.filter(i=>!cnt[i]);
+  box.innerHTML=((S.groups||[]).length?S.groups.map(g=>{const mem=S.gm.filter(m=>m.group_id===g.id).map(m=>m.student).filter(i=>S.profiles[i]);
+    return`<div class="grp stack"><div class="row"><input data-gname="${esc(g.id)}" value="${esc(g.name)}" aria-label="اسم المجموعة" style="flex:1 1 160px"><button class="btn ghost sm" style="flex:none" data-gdel="${esc(g.id)}">حذف المجموعة</button></div>
+    <div class="mchips">${mem.length?mem.map(i=>`<span class="${cnt[i]>1?'sh':''}">${esc(name(i))}<button data-gout="${esc(g.id)}|${esc(i)}" aria-label="إخراج">×</button></span>`).join(''):'<span class="mut" style="background:none">لا عضوات بعد</span>'}</div>
+    <select data-gadd="${esc(g.id)}"><option value="">+ إضافة طالبة…</option>${ids.filter(i=>!mem.includes(i)).map(i=>`<option value="${esc(i)}">${esc(name(i))} (${SEC[S.profiles[i].section].free?'حفظ حر':SEC[S.profiles[i].section].n})</option>`).join('')}</select></div>`}).join(''):'<div class="empty">لا مجموعات بعد. اضغطي «مجموعة جديدة».</div>')
+  +(none.length?`<p class="mut">بدون رفيقات: ${esc(none.map(name).join('، '))}</p>`:'')}
+$('#gNew').onclick=async()=>{try{const g=ok(await sb.from('buddy_groups').insert({name:'مجموعة '+((S.groups||[]).length+1)}).select().single());S.groups=[...(S.groups||[]),g];renderGroups()}catch(er){toast('تعذّر: '+er.message)}};
+$('#gBox').addEventListener('change',async e=>{const t=e.target;try{
+  if(t.dataset.gadd&&t.value){const r=ok(await sb.from('buddy_members').insert({group_id:t.dataset.gadd,student:t.value}).select().single());S.gm=[...S.gm,r];renderGroups();renderTeacher();toast('أُضيفت إلى المجموعة ✓')}
+  if(t.dataset.gname){const v=t.value.trim()||'مجموعة';ok(await sb.from('buddy_groups').update({name:v}).eq('id',t.dataset.gname).select());const g=S.groups.find(x=>x.id===t.dataset.gname);if(g)g.name=v;toast('حُفظ الاسم')}
+  }catch(er){toast('تعذّر: '+er.message)}});
+$('#gBox').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;try{
+  if(t.dataset.gout){const[g,i]=t.dataset.gout.split('|');ok(await sb.from('buddy_members').delete().eq('group_id',g).eq('student',i).select());S.gm=S.gm.filter(m=>!(m.group_id===g&&m.student===i));renderGroups();renderTeacher()}
+  if(t.dataset.gdel){if(!t.dataset.c){t.dataset.c=1;t.textContent='تأكيد الحذف';setTimeout(()=>{if(t.isConnected){delete t.dataset.c;t.textContent='حذف المجموعة'}},3000);return}
+    ok(await sb.from('buddy_groups').delete().eq('id',t.dataset.gdel).select());S.groups=S.groups.filter(x=>x.id!==t.dataset.gdel);S.gm=S.gm.filter(m=>m.group_id!==t.dataset.gdel);renderGroups();renderTeacher()}
+  }catch(er){toast('تعذّر: '+er.message)}});
 /* --- متابعة اليوم (المعلمة) --- */
 const OV={day:null,subs:[],checks:{}};
 async function loadOv(){const day=$('#ovDay').value||today;OV.day=day;$('#ovBox').innerHTML='<p class="mut">جارٍ التحميل…</p>';
@@ -637,6 +672,7 @@ function renderOv(){const box=$('#ovBox');if(!box||!OV.day)return;safe(box,()=>{
       ${subs.length?subs.map(s=>subCard(s,{form:'tc',ph:'تعليقكِ على هذا التسجيل'})).join(''):'<div class="mut" style="margin-top:6px">لم ترسل شيئاً في هذا اليوم.</div>'}</div>`}).join('')}).join('')||'<div class="empty">لا طالبات بعد.</div>'})}
 $('#ovGo').onclick=loadOv;$('#ovDay').onchange=loadOv;
 $('#ovBox').addEventListener('click',e=>{const b=e.target.closest('[data-ovopen]');if(b)openStudent(b.dataset.ovopen)});
+$('#buddyBox').addEventListener('click',e=>{const c=e.target.closest('[data-bsel]');if(c){S.bSel=c.dataset.bsel;$('#buddyBox')._p=null;renderBuddy()}});
 /* --- الأزرار --- */
 async function addComment(student,sub,kind,body){const r=ok(await sb.from('comments').insert({student,sub:sub||null,kind,body:body.slice(0,2000)}).select().single());S.comments.push(r)}
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
@@ -652,7 +688,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     const d=daily(S.prof.section);
     const r=ok(await sb.from('submissions').insert({student:S.uid,kind:document.querySelector('[name=sk]:checked').value,body:text.slice(0,2000),...file,day:today,range:S.prof.section==='free'?planText(S.prof.plan):d.from?`الآيات ${d.from}–${d.to||d.from}`:''}).select().single());
     S.mySubs.unshift(r);await signUrls([r]);clear('sText');S.pend=null;if(S.pendUrl)URL.revokeObjectURL(S.pendUrl);S.pendUrl='';$('#meBox')._p=null;renderMe();toast('أُرسل ✓ بارك الله فيكِ');return}
-  if(t.dataset.pc||t.dataset.pgen){const sub=t.dataset.pc||'',k=sub?'pc'+sub:'pgen',v=take(k);if(!v){toast('اكتبي التصحيح أولاً');return}t.disabled=true;await addComment(buddy(),sub,'buddy',v);clear(k);renderBuddy();toast('وصل تصحيحك لرفيقتك ✓');return}
+  if(t.dataset.pc||t.dataset.pgen){const sub=t.dataset.pc||'',k=sub?'pc'+sub:'pgen'+t.dataset.pgen,v=take(k);if(!v){toast('اكتبي التصحيح أولاً');return}
+    const to=sub?((S.bSubs.find(x=>x.id===sub)||{}).student):t.dataset.pgen;if(!to)return;t.disabled=true;await addComment(to,sub,'buddy',v);clear(k);renderBuddy();toast('وصل تصحيحكِ ✓');return}
   if(t.dataset.plsave){await savePlan(t);return}
   if(t.dataset.tc||t.dataset.tgen){const sub=t.dataset.tc||'',k=sub?'tc'+sub:'tg'+S.sel,v=take(k),own=sub?([...S.selSubs,...OV.subs].find(x=>x.id===sub)||{}).student:S.sel;if(!v){toast('اكتبي الملاحظة أولاً');return}t.disabled=true;await addComment(own||S.sel,sub,'teacher',v);clear(k);renderSel();renderOv();toast('أُرسلت الملاحظة ✓');return}
   if(t.dataset.delc){ok(await sb.from('comments').delete().eq('id',t.dataset.delc).select());S.comments=S.comments.filter(c=>c.id!==t.dataset.delc);renderAll();return}
@@ -808,6 +845,16 @@ $('#exBox').addEventListener('click',async ev=>{const t=ev.target.closest('butto
   if(d.gretake){if(!d.c){d.c=1;t.textContent='ستُحذف إجاباتها وتسجيلها — تأكيد';return}ok(await sb.from('exam_attempts').delete().eq('id',X.grade).select());X.att=X.att.filter(a=>a.id!==X.grade);X.grade=null;renderRes();renderExList();toast('يمكنها إعادة الاختبار الآن');return}
   }catch(er){toast('تعذّر: '+(er.message||''));t.disabled=false}});
 
+/* --- تثبيت التطبيق --- */
+{let dp=null;const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const show=()=>{$('#instWrap').hidden=standalone()||!(dp||ios)};
+  try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;show()});
+  window.addEventListener('appinstalled',()=>{dp=null;$('#instWrap').hidden=true;toast('ثُبّت التطبيق ✓')});
+  $('#instBtn').onclick=async()=>{if(dp){dp.prompt();try{await dp.userChoice}catch(e){}dp=null;show()}else $('#instModal').hidden=false};
+  $('#instClose').onclick=()=>$('#instModal').hidden=true;$('#instModal').onclick=e=>{if(e.target.id==='instModal')$('#instModal').hidden=true};
+  show()}
 /* --- التنقل --- */
 function route(){let v=(location.hash||'#home').slice(1);if(!S.uid)v='auth';else if(S.prof&&!isMem())v='wait';else if(!['home','me','buddy','mushaf','exams','teacher'].includes(v)||(v==='teacher'&&!isT()))v='home';
   document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));$('#nav').hidden=!S.uid||!isMem();
