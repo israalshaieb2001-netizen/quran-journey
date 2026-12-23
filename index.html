@@ -258,6 +258,12 @@ details.card summary{cursor:pointer;font-family:"Reem Kufi";font-size:19px;min-h
     </div>
   </details>
   <div id="pendBox"></div>
+  <div class="card stack"><h3>التذكيرات (الإشعارات)</h3>
+    <p class="mut" style="margin:0">تصل التذكيرات تلقائياً كل يوم: صباحاً بورد اليوم، ومساءً لمن لم تُكمل مهامها. ويمكنكِ إرسال تذكير الآن.</p>
+    <div id="tPush"></div>
+    <textarea id="pMsg" maxlength="300" placeholder="نص التذكير (اختياري) — إن تركتِه فارغاً يُكتب تلقائياً"></textarea>
+    <div class="row"><button class="btn" data-psend="incomplete">تذكير من لم تُكمل مهامها</button><button class="btn ghost" data-psend="all">إرسال للجميع</button><button class="btn ghost" data-psend="test">تجربة على جهازي</button></div>
+    <p class="mut" id="pRes" style="margin:0"></p></div>
   <style>.ovs{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--card)}.ovs+.ovs{margin-top:12px}.ovs .sub{margin-top:10px}
   .tl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tl span{font-size:14px;border-radius:99px;padding:2px 10px}.tl .y{background:#e3f1ea;color:#1f6b4a}.tl .n{background:#fbe3e6;color:#b23a4c}
   #mSurah{margin-top:8px}</style>
@@ -426,16 +432,17 @@ function recHTML(){const r=S.rec;
   if(S.pend)return`<div class="recbox"><b>تسجيلكِ جاهز</b><audio controls src="${esc(S.pendUrl)}"></audio><div class="row" style="margin-top:10px"><button class="btn ghost" data-unpick="1">حذف وإعادة التسجيل</button></div><div class="mut" style="margin-top:6px">${esc(S.pend.name||'')}</div></div>`;
   return`<div class="recbox"><button class="mic" id="micBtn" aria-label="ابدئي التسجيل">${MIC}</button><div style="margin-top:10px;font-weight:700">اضغطي وابدئي التسميع</div><div class="mut">التسجيل صوتي فقط</div></div>`}
 
-function renderMe(){safe($('#meBox'),()=>{const p=S.prof;if(!p){$('#meBox').innerHTML='<div class="empty">جارٍ التحميل…</div>';return}
-  const d=daily(p.section),tasks=(d.tasks||[]).filter(Boolean),done=S.myChecks,n=tasks.filter((t,i)=>done[i]).length,b=buddy();
+function renderMe(){setTimeout(renderPush,0);safe($('#meBox'),()=>{const p=S.prof;if(!p){$('#meBox').innerHTML='<div class="empty">جارٍ التحميل…</div>';return}
+  const d=daily(p.section),tasks=(d.tasks||[]).filter(Boolean),done=S.myChecks,n=tasks.filter((t,i)=>done[i]===true).length,b=buddy();
   const gen=S.comments.filter(c=>c.student===S.uid&&!c.sub);
   $('#meBox').innerHTML=`<h2>صفحة ${esc(p.name)}</h2>
   <div class="row"><span style="flex:none" class="pill">قسم ${SEC[p.section].n}</span><span style="flex:none" class="pill">${buddies().length>1?'رفيقاتي':'رفيقتي'}: ${buddies().length?esc(buddies().map(name).join('، ')):'لم تُحدد بعد'}</span>${S.board?`<span style="flex:none" class="pill">★ إنجازكِ هذا الأسبوع: ${S.board.cur[S.uid]||0} مهمة</span>`:''}</div>
+  <div id="pushCard"></div>
   ${p.section==='free'?`<div class="card stack"><h3>وردي في الحفظ الحر</h3>${p.plan&&+p.plan.surah?`<div class="range" style="font-family:'Reem Kufi';font-size:20px;color:var(--pine2)">${esc(planText(p.plan))}</div>`:'<p class="mut" style="margin:0">اختاري السورة والآيات التي تحفظينها الآن.</p>'}${planForm(S.uid)}</div>`:''}
   <div class="grid2">
     <div class="card"><div class="row" style="justify-content:space-between"><h3 style="flex:1 1 auto">قائمة اليوم</h3><span class="pill" style="flex:none">${n} / ${tasks.length}</span></div>
       ${p.section==='free'?(planText(p.plan)?`<p class="mut" style="margin:6px 0">وردي: ${esc(planText(p.plan))}</p>`:''):d.from?`<p class="mut" style="margin:6px 0">المطلوب: من الآية ${esc(d.from)} إلى ${esc(d.to||d.from)}</p>`:''}
-      ${tasks.length?`<ul class="chk">${tasks.map((t,i)=>`<li><label><input type="checkbox" data-ck="${i}" ${done[i]?'checked':''}><span class="${done[i]?'done':''}">${esc(t)}</span></label></li>`).join('')}</ul>`:'<div class="empty">لا توجد مهام لليوم بعد.</div>'}
+      ${tasks.length?`<ul class="chk">${tasks.map((t,i)=>`<li><label><input type="checkbox" data-ck="${i}" ${done[i]===true?'checked':''}><span class="${done[i]===true?'done':''}">${esc(t)}</span></label></li>`).join('')}</ul>`:'<div class="empty">لا توجد مهام لليوم بعد.</div>'}
     </div>
     <div class="card stack"><h3>إرسال تسميع أو واجب</h3>
       <div class="seg"><label><input type="radio" name="sk" value="تسميع" checked>تسميع</label><label><input type="radio" name="sk" value="واجب">واجب</label></div>
@@ -845,6 +852,37 @@ $('#exBox').addEventListener('click',async ev=>{const t=ev.target.closest('butto
   if(d.gretake){if(!d.c){d.c=1;t.textContent='ستُحذف إجاباتها وتسجيلها — تأكيد';return}ok(await sb.from('exam_attempts').delete().eq('id',X.grade).select());X.att=X.att.filter(a=>a.id!==X.grade);X.grade=null;renderRes();renderExList();toast('يمكنها إعادة الاختبار الآن');return}
   }catch(er){toast('تعذّر: '+(er.message||''));t.disabled=false}});
 
+/* --- الإشعارات --- */
+const VAPID_PUBLIC='BNAivgvbt5PpZMej2E0qHcd-_bJRAFxUzEaEP2HR1H2KxPPHHeoCbM562aDvoF35eGfMAXP8qp8ixU4PrLZA8Ws';
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+let pushState='?';
+async function checkPush(){if(!pushOK()){pushState=isIOS&&!isStandalone()?'ios':'no';return renderPush()}
+  if(Notification.permission==='denied'){pushState='denied';return renderPush()}
+  try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();pushState=sub&&Notification.permission==='granted'?'on':'off'}catch(e){pushState='off'}renderPush()}
+function renderPush(){const html={on:'<span class="pill st-open">التذكيرات مفعّلة ✓</span> <button class="btn ghost sm" data-push="off">إيقاف</button>',
+  off:'<button class="btn" data-push="on">🔔 فعّلي التذكيرات</button><span class="mut"> تصلكِ رسالة على هاتفكِ لتذكّركِ بورد اليوم</span>',
+  ios:'<button class="btn" data-push="ios">🔔 فعّلي التذكيرات</button><span class="mut"> على الآيفون: ثبّتي التطبيق أولاً ثم افتحيه من أيقونته</span>',
+  denied:'<span class="mut">الإشعارات ممنوعة لهذا الموقع. اسمحي بها من إعدادات المتصفح ثم حدّثي الصفحة.</span>',
+  no:'<span class="mut">هذا المتصفح لا يدعم الإشعارات. جرّبي Chrome، أو التطبيق المثبّت على الآيفون.</span>','?':''}[pushState];
+  const c=$('#pushCard');if(c)c.innerHTML=pushState==='?'?'':`<div class="card row" style="gap:10px;align-items:center">${html}</div>`;
+  const t=$('#tPush');if(t)t.innerHTML=html}
+async function pushOn(btn){btn.disabled=true;try{
+  const perm=await Notification.requestPermission();if(perm!=='granted'){toast('لم تسمحي بالإشعارات');pushState=perm==='denied'?'denied':'off';return renderPush()}
+  const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUBLIC)});
+  const j=sub.toJSON();ok(await sb.from('push_subs').upsert({endpoint:j.endpoint,student:S.uid,p256dh:j.keys.p256dh,auth:j.keys.auth}).select());
+  pushState='on';renderPush();toast('فُعّلت التذكيرات ✓')}catch(er){toast('تعذّر التفعيل: '+(er.message||''));btn.disabled=false}}
+async function pushOff(){try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();
+  if(sub){await sb.from('push_subs').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe()}}catch(e){}pushState='off';renderPush();toast('أُوقفت التذكيرات')}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-push],[data-psend]');if(!b)return;
+  if(b.dataset.push==='on')return pushOn(b);if(b.dataset.push==='off')return pushOff();if(b.dataset.push==='ios'){$('#instModal').hidden=false;return}
+  if(b.dataset.psend){b.disabled=true;$('#pRes').textContent='جارٍ الإرسال…';
+    try{const{data,error}=await sb.functions.invoke('send-reminders',{body:{mode:b.dataset.psend,message:$('#pMsg').value.trim()}});if(error)throw error;
+      $('#pRes').textContent=data.students?`أُرسل إلى ${data.reached} من ${data.students} طالبة${data.students>data.reached?' (البقية لم يفعّلن التذكيرات بعد)':''}.`:'لا يوجد من يحتاج تذكيراً الآن.'}
+    catch(er){$('#pRes').textContent='تعذّر الإرسال: '+(er.message||'')+' — تأكدي من تشغيل دالة send-reminders في Supabase.'}b.disabled=false}});
 /* --- تثبيت التطبيق --- */
 {let dp=null;const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -862,8 +900,11 @@ function route(){let v=(location.hash||'#home').slice(1);if(!S.uid)v='auth';else
   if(v==='mushaf'){M.key=null;renderMushaf()}if(v==='teacher'){loadProg();if(!$('#ovDay').value)$('#ovDay').value=today}if(v==='exams'){renderExams();loadExams()}
   const na=document.querySelector('#nav a.on');if(na&&!$('#nav').hidden)try{na.scrollIntoView({inline:'nearest',block:'nearest'})}catch(e){}}
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
-function renderAll(){renderMsg();renderHome();renderStars();renderMe();renderBuddy();renderTeacher();renderSel();route()}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.uid&&!S.rec)loadAll().catch(()=>{})});
+function renderAll(){setTimeout(checkPush,0);renderMsg();renderHome();renderStars();renderMe();renderBuddy();renderTeacher();renderSel();route()}
+const dayNow=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const dayChanged=()=>{if(dayNow()!==today&&!S.rec&&!X.rec){location.reload();return true}return false};
+setInterval(dayChanged,60000);window.addEventListener('pageshow',e=>{if(e.persisted)dayChanged()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.uid&&!S.rec){if(dayChanged())return;loadAll().catch(()=>{})}});
 
 let booted;
 sb.auth.onAuthStateChange((ev,session)=>{const id=session&&session.user?session.user.id:null;if(id===booted)return;booted=id;S.uid=id;
